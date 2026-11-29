@@ -28,9 +28,9 @@ const executed: string[] = [];
 
 vi.mock("@/lib/db", () => ({
   getPool: () => ({
-    query: (sql: string, params?: unknown[]) => respond(sql, params),
+    query: (sql: string) => respond(sql),
     connect: async () => ({
-      query: (sql: string, params?: unknown[]) => respond(sql, params),
+      query: (sql: string) => respond(sql),
       release: () => undefined,
     }),
   }),
@@ -43,7 +43,7 @@ vi.mock("@/lib/chat-core", () => ({
   isAllowedContact: vi.fn(async () => true),
 }));
 
-function respond(sql: string, _params?: unknown[]): Promise<{ rows: unknown[]; rowCount: number }> {
+function respond(sql: string): Promise<{ rows: unknown[]; rowCount: number }> {
   executed.push(sql.trim().split("\n")[0].trim());
   const rows = rowsFor(sql);
   return Promise.resolve({ rows, rowCount: rows.length });
