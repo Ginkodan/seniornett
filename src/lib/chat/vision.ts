@@ -50,15 +50,18 @@ export async function askAboutImage(args: {
   const copy = COPY[locale];
   const question = args.message.trim() || copy.fallbackQuestion;
 
-  // Strip any data: URL wrapper, so callers can pass either form.
-  const base64 = args.imageBase64.includes(",") ? args.imageBase64.slice(args.imageBase64.indexOf(",") + 1) : args.imageBase64;
+  // A data: URL is passed through whole rather than unwrapped: it carries the
+  // media type, and the camera on the tablet produces PNG while the one on the
+  // phone produces JPEG. Dropping it would force a guess at the type, leaving
+  // the model to sniff the bytes instead of being told.
+  const image = args.imageBase64.startsWith("data:") ? args.imageBase64 : `data:image/jpeg;base64,${args.imageBase64}`;
 
-  if (!base64) {
+  if (!image.slice(image.indexOf(",") + 1)) {
     return { ok: false, text: copy.failure, source: "vision" };
   }
 
   try {
-    const result = await inferImage(`${copy.instruction}\n\nFrage: ${question}`, base64, {
+    const result = await inferImage(`${copy.instruction}\n\nFrage: ${question}`, image, {
       generation_options: { max_new_tokens: 400, temperature: 0.3 },
     });
 

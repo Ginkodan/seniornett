@@ -23,11 +23,25 @@ type InferResult<TPayload = unknown> = {
 
 // The endpoint moved to blizzard.busykoala.io and gained bearer auth; the old
 // megazord host no longer terminates TLS for this name at all, so every call
-// failed the handshake. That took Lotti down entirely -- text and vision --
-// and the only visible symptom was her apologising.
-const INFERENCE_URL = process.env.SENIORNETT_INFERENCE_URL || "https://inference.blizzard.busykoala.io/infer";
+// The endpoint moved to blizzard.busykoala.io, gained bearer auth, and now
+// speaks the OpenAI chat-completions protocol rather than the bespoke /infer
+// shape this file was written against. All three together meant every call
+// failed -- which took Lotti down completely, text and vision alike, with no
+// symptom beyond her apologising.
+//
+// SENIORNETT_INFERENCE_URL may be given as a base or with a path; anything
+// after the host is discarded so an old /infer value keeps working.
+const INFERENCE_BASE = (process.env.SENIORNETT_INFERENCE_URL || "https://inference.blizzard.busykoala.io")
+  .replace(/\/(infer|v1(\/.*)?)\/?$/, "")
+  .replace(/\/+$/, "");
 const INFERENCE_API_KEY = process.env.SENIORNETT_INFERENCE_API_KEY?.trim();
-const DEFAULT_TIMEOUT_MS = Number(process.env.SENIORNETT_INFERENCE_TIMEOUT_MS || 12000);
+// A 35B model answering a real question takes well over the old 12s.
+const DEFAULT_TIMEOUT_MS = Number(process.env.SENIORNETT_INFERENCE_TIMEOUT_MS || 60000);
+// Named models on the server; "general" is the text model, and images need a
+// vision-capable one.
+const TEXT_MODEL = process.env.SENIORNETT_INFERENCE_TEXT_MODEL || "general";
+const VISION_MODEL = process.env.SENIORNETT_INFERENCE_VISION_MODEL || "benchly-vision";
+const EMBED_MODEL = process.env.SENIORNETT_INFERENCE_EMBED_MODEL || "general";
 
 function extractText(payload: unknown): string {
   if (!payload) return "";
@@ -105,22 +119,62 @@ function stripCodeFence(value: string) {
     .trim();
 }
 
+/**
+ * Translates the internal request shape into an OpenAI chat-completions (or
+ * embeddings) call, so every existing caller keeps working untouched.
+ */
+function buildRequest(body: InferRequest): { url: string; payload: Record<string, unknown> } {
+  if (body.task === "embed") {
+    return {
+      url: `${INFERENCE_BASE}/v1/embeddings`,
+      payload: { model: body.model || EMBED_MODEL, input: body.prompt },
+    };
+  }
+
+  const content = body.image_base64
+    ? [
+        { type: "text", text: body.prompt },
+        {
+          type: "image_url",
+          image_url: {
+            url: body.image_base64.startsWith("data:")
+              ? body.image_base64
+              : `data:image/jpeg;base64,${body.image_base64}`,
+          },
+        },
+      ]
+    : body.prompt;
+
+  const options = body.generation_options ?? {};
+
+  return {
+    url: `${INFERENCE_BASE}/v1/chat/completions`,
+    payload: {
+      model: body.model || (body.image_base64 ? VISION_MODEL : TEXT_MODEL),
+      messages: [{ role: "user", content }],
+      ...(options.max_new_tokens ? { max_tokens: options.max_new_tokens } : {}),
+      ...(options.temperature === undefined ? {} : { temperature: options.temperature }),
+      ...(options.top_p === undefined ? {} : { top_p: options.top_p }),
+    },
+  };
+}
+
 async function postInference(body: InferRequest, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<unknown> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const { url, payload } = buildRequest(body);
 
   try {
-    const response = await fetch(INFERENCE_URL, {
+    const response = await fetch(url, {
       method: "POST",
       cache: "no-store",
       headers: {
         "Content-Type": "application/json",
-        // The service rejects anonymous callers with a 401. Omitted rather
-        // than sent empty when unset, so a local run against an unprotected
-        // endpoint still works.
+        // The service rejects anonymous callers. Omitted rather than sent
+        // empty when unset, so a local unprotected endpoint still works.
         ...(INFERENCE_API_KEY ? { Authorization: `Bearer ${INFERENCE_API_KEY}` } : {}),
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
 

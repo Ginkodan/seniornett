@@ -30,18 +30,22 @@ describe("lotti vision", () => {
     expect(answer).toMatchObject({ ok: true, text: "Das ist ein Apfelkuchen." });
     const [prompt, image] = inferImage.mock.calls[0];
     expect(prompt).toContain("Was ist das?");
-    expect(image).toBe("QUJD");
+    // Raw base64 is labelled as the JPEG the phone camera produces, because the
+    // model is told the media type rather than left to sniff the bytes.
+    expect(image).toBe("data:image/jpeg;base64,QUJD");
   });
 
-  test("accepts a data URL as well as raw base64", async () => {
+  test("keeps the media type a data URL already carries", async () => {
     // The browser's FileReader produces a data URL, so requiring callers to
-    // strip it would be a trap worth avoiding.
+    // strip it would be a trap worth avoiding. It is forwarded whole rather
+    // than unwrapped: the tablet camera produces PNG and the phone JPEG, and
+    // unwrapping would discard the only statement of which one this is.
     inferImage.mockResolvedValue({ text: "Ein Foto." });
     const { askAboutImage } = await import("@/lib/chat/vision");
 
-    await askAboutImage({ message: "", imageBase64: "data:image/jpeg;base64,QUJD" });
+    await askAboutImage({ message: "", imageBase64: "data:image/png;base64,QUJD" });
 
-    expect(inferImage.mock.calls[0][1]).toBe("QUJD");
+    expect(inferImage.mock.calls[0][1]).toBe("data:image/png;base64,QUJD");
   });
 
   test("asks what is in the picture when no question was typed", async () => {

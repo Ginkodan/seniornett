@@ -12,3 +12,7 @@ out
 test-results
 visual-audit
 reports
+
+# TypeScript incremental build cache -- machine-local, and it changed on
+# every build, adding noise to unrelated commits.
+tsconfig.tsbuildinfo
