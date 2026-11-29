@@ -23,8 +23,11 @@ CREATE TABLE users (
   language           TEXT        NOT NULL DEFAULT 'de' CHECK (language IN ('de', 'fr')),
   role               TEXT        NOT NULL CHECK (role IN ('user', 'caregiver', 'admin')),
   device_id          TEXT        UNIQUE NOT NULL,
-  wireguard_pub_key  TEXT        UNIQUE NOT NULL,
-  vpn_ip             INET        UNIQUE NOT NULL,
+  -- Nullable: a phone enrolled by QR code is not on the VPN and has neither
+  -- a WireGuard key nor a tunnel address. Postgres allows many NULLs under a
+  -- UNIQUE constraint, so uniqueness still holds for the tablets that do.
+  wireguard_pub_key  TEXT        UNIQUE,
+  vpn_ip             INET        UNIQUE,
   local_dev_port     INTEGER     UNIQUE,
   profile            JSONB       NOT NULL DEFAULT '{}',
   created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),

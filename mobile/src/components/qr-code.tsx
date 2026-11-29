@@ -21,7 +21,10 @@ export function QrCode({ value, label }: { value: string; label: string }): Reac
     return { size, data };
   }, [value]);
 
-  const quiet = 2;
+  // The QR specification requires a four-module quiet zone. Two looked fine by
+  // eye but decoders reject it: jsQR failed outright on a screenshot of the
+  // rendered code, which is how this was caught.
+  const quiet = 4;
   const total = matrix.size + quiet * 2;
 
   const squares: React.JSX.Element[] = [];

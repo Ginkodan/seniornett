@@ -8,7 +8,7 @@
     "dev": "vite --host 0.0.0.0 --port 5177",
     "build": "tsc --noEmit && vite build",
     "sync": "cap sync android",
-    "android:dev": "CAP_SERVER_URL=http://10.0.2.2:5177 cap sync android && cd android && ./gradlew installDebug",
+    "android:dev": "vite build --mode development && VITE_SENIORNETT_API_BASE=http://10.0.2.2:5176 cap sync android && cd android && ./gradlew installDebug",
     "android:apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {

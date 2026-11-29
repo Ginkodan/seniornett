@@ -125,6 +125,14 @@ async function runDdl(): Promise<void> {
       ON chat_attachments (expires_at) WHERE message_id IS NULL
   `);
 
+  // The users table was written when every user was a tablet on the VPN, so
+  // wireguard_pub_key and vpn_ip are NOT NULL. A phone enrolled through a QR
+  // code has neither and never will. Postgres permits many NULLs under a
+  // UNIQUE constraint, so relaxing these costs nothing and is what lets a
+  // non-VPN account exist at all.
+  await pool.query(`ALTER TABLE users ALTER COLUMN wireguard_pub_key DROP NOT NULL`);
+  await pool.query(`ALTER TABLE users ALTER COLUMN vpn_ip DROP NOT NULL`);
+
   // Additive: existing rows keep content_type 'plaintext'. Encrypted rows
   // store '' in body and carry their ciphertext in chat_message_envelopes.
   await pool.query(`

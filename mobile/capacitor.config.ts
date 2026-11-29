@@ -7,6 +7,11 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // live-reload facility and not for production.
 const devServerUrl = process.env.CAP_SERVER_URL?.trim();
 
+// Same variable the web build reads, so the native shell and the bundle agree
+// about which API they are talking to.
+const apiBase = process.env.VITE_SENIORNETT_API_BASE?.trim() ?? "";
+const usesCleartextApi = apiBase.startsWith("http://");
+
 const config: CapacitorConfig = {
   appId: "ch.seniornett.chat",
   appName: "SeniorNett Chat",
@@ -20,8 +25,14 @@ const config: CapacitorConfig = {
     ...(devServerUrl ? { url: devServerUrl, cleartext: true } : {}),
   },
   android: {
-    // Only while pointing at a local http dev server.
-    allowMixedContent: Boolean(devServerUrl),
+    // The page is served from https://localhost, so talking to a cleartext API
+    // is mixed content and the WebView blocks it with nothing but
+    // "Failed to fetch". Decide this from the API base itself rather than from
+    // whether live-reload is on: pointing at a local http API without
+    // live-reload is a perfectly normal thing to do, and tying the two
+    // together makes that fail for no visible reason.
+    // Production uses https://seniornett.ch, so this stays false there.
+    allowMixedContent: Boolean(devServerUrl) || usesCleartextApi,
     // Lets the emulator tests drive the WebView over CDP.
     webContentsDebuggingEnabled: true,
   },

@@ -111,7 +111,10 @@ export function PairingCodeScreen({
     if (!svg) {
       return null;
     }
-    const quiet = 2;
+    // The QR specification requires a four-module quiet zone. Two looked
+    // fine by eye but decoders reject it: jsQR failed on a screenshot of
+    // the rendered code, which is how this was caught.
+    const quiet = 4;
     const total = svg.size + quiet * 2;
     const rects: React.JSX.Element[] = [];
     for (let row = 0; row < svg.size; row += 1) {
