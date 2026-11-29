@@ -286,23 +286,6 @@ VALUES
   ('user-caregiver-001', crypt('NINA-CARE-2026', gen_salt('bf'))),
   ('user-parent-001', crypt('HEIDI-TEST-2026', gen_salt('bf')));
 
-INSERT INTO chat_relationships (user_id, contact_user_id, label)
-VALUES
-  ('user-parent-001', 'user-caregiver-001', 'Tochter & Betreuung'),
-  ('user-caregiver-001', 'user-parent-001', 'Mutter'),
-  ('user-grandpa-001', 'user-caregiver-001', 'Tochter & Betreuung'),
-  ('user-caregiver-001', 'user-grandpa-001', 'Vater');
-
-INSERT INTO chat_messages (sender_user_id, recipient_user_id, body, created_at)
-VALUES
-  ('user-parent-001', 'user-caregiver-001', 'Hallo Nina', NOW() - INTERVAL '2 hours'),
-  ('user-caregiver-001', 'user-parent-001', 'Hellooo', NOW() - INTERVAL '1 hour 50 minutes'),
-  ('user-caregiver-001', 'user-parent-001', 'Blibal', NOW() - INTERVAL '1 hour 49 minutes'),
-  ('user-parent-001', 'user-caregiver-001', 'Hallo Heidi', NOW() - INTERVAL '30 minutes'),
-  ('user-caregiver-001', 'user-parent-001', 'Hi!', NOW() - INTERVAL '29 minutes'),
-  ('user-grandpa-001', 'user-caregiver-001', 'Bisch du do?', NOW() - INTERVAL '20 minutes'),
-  ('user-caregiver-001', 'user-grandpa-001', 'Ja, ich bin da.', NOW() - INTERVAL '19 minutes');
-
 CREATE TABLE table_chat_topics (
   topic_id         TEXT        PRIMARY KEY,
   title            TEXT        NOT NULL,
@@ -343,13 +326,6 @@ VALUES
   ('user-neighbor-001', 'reisen'),
   ('user-neighbor-002', 'alltag');
 
-INSERT INTO table_chat_messages (topic_id, sender_user_id, body, created_at)
-VALUES
-  ('stammtisch', 'user-parent-001', 'Hoi miteinander. Wer ist heute in der Gruppe?', NOW() - INTERVAL '25 minutes'),
-  ('stammtisch', 'user-caregiver-001', 'Ich habe kurz Zeit und einen Kaffee vor mir.', NOW() - INTERVAL '23 minutes'),
-  ('reisen', 'user-grandpa-001', 'Ich würde gern wieder ans Meer fahren.', NOW() - INTERVAL '20 minutes'),
-  ('reisen', 'user-neighbor-001', 'Für mich wäre eine kurze Zugreise ideal.', NOW() - INTERVAL '18 minutes'),
-  ('alltag', 'user-neighbor-002', 'Hat jemand ein gutes Rezept für einen einfachen Apfelkuchen?', NOW() - INTERVAL '15 minutes');
 
 -- Realtime: NOTIFY on the "chat_events" channel for every inserted message, from
 -- any path (tablet server actions OR the standalone app API). The SSE endpoint
