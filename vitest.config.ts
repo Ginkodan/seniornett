@@ -5,6 +5,10 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
+      // The Android client is a separate npm project so the production image
+      // build is unaffected, but its pure modules are unit-tested here so the
+      // repo keeps one test command.
+      "@mobile": path.resolve(import.meta.dirname, "mobile/src"),
     },
   },
   test: {
