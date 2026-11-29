@@ -21,7 +21,12 @@ type InferResult<TPayload = unknown> = {
   text: string;
 };
 
-const INFERENCE_URL = process.env.SENIORNETT_INFERENCE_URL || "https://inference.kube.megazord.studio/infer";
+// The endpoint moved to blizzard.busykoala.io and gained bearer auth; the old
+// megazord host no longer terminates TLS for this name at all, so every call
+// failed the handshake. That took Lotti down entirely -- text and vision --
+// and the only visible symptom was her apologising.
+const INFERENCE_URL = process.env.SENIORNETT_INFERENCE_URL || "https://inference.blizzard.busykoala.io/infer";
+const INFERENCE_API_KEY = process.env.SENIORNETT_INFERENCE_API_KEY?.trim();
 const DEFAULT_TIMEOUT_MS = Number(process.env.SENIORNETT_INFERENCE_TIMEOUT_MS || 12000);
 
 function extractText(payload: unknown): string {
@@ -110,12 +115,19 @@ async function postInference(body: InferRequest, timeoutMs = DEFAULT_TIMEOUT_MS)
       cache: "no-store",
       headers: {
         "Content-Type": "application/json",
+        // The service rejects anonymous callers with a 401. Omitted rather
+        // than sent empty when unset, so a local run against an unprotected
+        // endpoint still works.
+        ...(INFERENCE_API_KEY ? { Authorization: `Bearer ${INFERENCE_API_KEY}` } : {}),
       },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
 
     if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error("Inference rejected the request: SENIORNETT_INFERENCE_API_KEY is missing or wrong.");
+      }
       throw new Error(`Inference request failed with status ${response.status}`);
     }
 
