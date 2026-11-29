@@ -11,3 +11,5 @@ README.md
 tests
 test-results
 visual-audit
+# Android client; not part of the server image.
+mobile

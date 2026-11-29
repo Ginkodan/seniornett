@@ -16,6 +16,7 @@ export const REVIEW_ROUTES: ReviewRoute[] = [
   { name: "karte", path: "/karte" },
   { name: "video", path: "/video" },
   { name: "notfall", path: "/notfall" },
+  { name: "kontakt-hinzufuegen", path: "/kontakt-hinzufuegen" },
 ];
 
 export const HOME_ROUTE = REVIEW_ROUTES[0];

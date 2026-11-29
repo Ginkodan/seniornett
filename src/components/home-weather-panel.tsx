@@ -110,13 +110,15 @@ export function HomeWeatherPanel({
   const locationLoadedRef = React.useRef(false);
   const hourlyPrefetchRef = React.useRef<string | null>(null);
 
-  React.useEffect(() => {
-    if (!initialWeather && cachedWeather?.weather && !weather) {
-      setWeather(cachedWeather.weather);
-      setSearchTerm(cachedWeather.weather.city || "");
-      setLoading(false);
-    }
-  }, [cachedWeather, initialWeather, weather]);
+  // Hydrate from the cached forecast as soon as it arrives. Adjusted during
+  // render rather than in an effect: React applies this before committing, so
+  // there is no second pass for a cascade to start from. The `!weather` guard
+  // makes it self-terminating.
+  if (!initialWeather && cachedWeather?.weather && !weather) {
+    setWeather(cachedWeather.weather);
+    setSearchTerm(cachedWeather.weather.city || "");
+    setLoading(false);
+  }
 
   const summary = weather?.days?.[0];
   const isReady = Boolean(summary && !weather?.error);
@@ -251,17 +253,6 @@ export function HomeWeatherPanel({
       window.clearTimeout(timeoutId);
     };
   }, [fetchWeatherAction, locale, localeTag, weather]);
-
-  React.useEffect(() => {
-    if (!selectedDay || !weather?.days?.length) {
-      return;
-    }
-
-    const refreshed = weather.days.find((day) => day.date === selectedDay.date);
-    if (refreshed && refreshed !== selectedDay && refreshed.hourly?.length) {
-      setSelectedDay(refreshed);
-    }
-  }, [selectedDay, weather]);
 
   function queueSuggestions(value: string) {
     if (!searchLocationsAction) return;

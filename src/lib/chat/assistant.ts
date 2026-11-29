@@ -1,3 +1,4 @@
+import { askAboutImage } from "@/lib/chat/vision";
 import { normalizeLanguage } from "@/lib/i18n";
 import { MCP_TOOLS, buildMcpPlannerPromptCatalog, formatDeterministicMcpReply, runMcpConversation } from "@/lib/mcp";
 import type { ChatHistoryEntry, McpConversationInput, McpRuntimeContext } from "@/lib/mcp";
@@ -79,6 +80,13 @@ export async function askCompanionMessage(
   runtime?: McpRuntimeContext
 ): Promise<{ ok: boolean; text: string; source: string }> {
   const trimmedMessage = (message || "").trim();
+
+  // A photo cannot be passed to any of the MCP tools, so running the planner
+  // over it would cost several round trips only to answer directly anyway.
+  if (runtime?.image?.base64) {
+    return askAboutImage({ message: trimmedMessage, imageBase64: runtime.image.base64, language });
+  }
+
   const locale = normalizeLanguage(language);
   const languageKey = locale === "fr" ? "fr" : "de";
 

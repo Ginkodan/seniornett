@@ -15,6 +15,7 @@ SeniorNett is a senior-facing appliance first. Senior-facing screens show only t
 | `/news` | Senior-facing | Read calm news | Reload is secondary and should not compete with reading. |
 | `/wetter` | Senior-facing | Check weather | Search is optional; default place must work. |
 | `/notfall` | Senior-facing | Call emergency help or read emergency card | Profile editing is not senior-facing here. |
+| `/kontakt-hinzufuegen` | Senior-facing | Let someone join my chat | One guided choice, then a code to show. No profile editing and no upload, so no caregiver gate. |
 | `/karte` | Senior-facing with advanced map controls | Find places or understand surroundings | Layers/search are advanced; provide labels, legend, and simple presets. |
 | `/video` | Senior-facing | Watch selected programmes | Reload is secondary and should not compete with choosing a programme. |
 

@@ -133,6 +133,14 @@ async function getConversationMessages(
   return rows;
 }
 
+/**
+ * Creates the chat tables if they are absent.
+ *
+ * This used to re-insert four demo contact relationships on every call, and
+ * it is called from every bootstrap, which the social hub repeats every three
+ * seconds. Contacts now come only from QR pairing, so the demo rows would
+ * both mask whether pairing works and keep reappearing after a removal.
+ */
 export async function ensureChatSchema(): Promise<void> {
   const pool = getPool();
 
@@ -163,15 +171,6 @@ export async function ensureChatSchema(): Promise<void> {
     ON chat_messages (sender_user_id, recipient_user_id, created_at DESC)
   `);
 
-  await pool.query(
-    `INSERT INTO chat_relationships (user_id, contact_user_id, label)
-     VALUES
-       ('user-parent-001', 'user-caregiver-001', 'Tochter & Betreuung'),
-       ('user-caregiver-001', 'user-parent-001', 'Mutter'),
-       ('user-grandpa-001', 'user-caregiver-001', 'Tochter & Betreuung'),
-       ('user-caregiver-001', 'user-grandpa-001', 'Vater')
-     ON CONFLICT (user_id, contact_user_id) DO NOTHING`
-  );
 }
 
 export async function buildChatBootstrap(identity: RequestIdentity): Promise<ChatBootstrap> {

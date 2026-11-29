@@ -1,0 +1,102 @@
+name: Android debug APK
+
+# Kept separate from docker-image.yml on purpose: that workflow owns the
+# "production" concurrency group and ends in a k0s rollout, and an APK build
+# must never be able to block or disturb a server deploy.
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "mobile/**"
+      # The app compiles the tablet's design system and crypto directly, so a
+      # change there can break the APK without touching mobile/.
+      - "src/components/ui/**"
+      - "src/app/globals.css"
+      - "src/lib/crypto/**"
+      - "src/lib/i18n.ts"
+      - "src/locales/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "src/lib/crypto/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # @capacitor/cli declares engines.node >= 22, unlike the Node 20 the
+          # server image build uses.
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: mobile/android
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+
+      - name: Build web bundle
+        working-directory: mobile
+        env:
+          VITE_SENIORNETT_API_BASE: ${{ vars.MOBILE_API_BASE || 'https://seniornett.ch' }}
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        working-directory: mobile
+        # Not optional: the Capacitor template gitignores
+        # app/src/main/assets/public and the generated plugin registry, so
+        # without this the APK ships with no web assets at all.
+        # CAP_SERVER_URL is unset here, so no server.url reaches the APK.
+        run: npx cap sync android
+
+      - name: Assemble debug APK
+        working-directory: mobile/android
+        # Debug signing uses the auto-generated debug keystore, so no secrets
+        # are consumed and contents: read is sufficient.
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: seniornett-chat-debug-${{ github.sha }}
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

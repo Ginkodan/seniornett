@@ -14,7 +14,10 @@ export async function askLottiAction(
   const locale = normalizeLanguage(language);
   const languageKey = locale === "fr" ? "fr" : "de";
 
-  if (!trimmedMessage) {
+  // A photo on its own is a complete question -- "what is this?" is implied,
+  // and asking a senior to type something before Lotti will look at the
+  // picture they just took would be a pointless hurdle.
+  if (!trimmedMessage && !runtime?.image?.base64) {
     return {
       ok: false,
       text: languageKey === "fr" ? "Veuillez d'abord écrire une question à Lotti." : "Schreib bitte zuerst eine Frage an Lotti.",

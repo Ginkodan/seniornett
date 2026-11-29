@@ -183,3 +183,59 @@ textarea:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+/* Ask Lotti about a photo. The capture control sits beside the send button,
+   but the flow is deliberately sequential -- take a picture, then ask -- as
+   docs/product-boundaries.md requires for a senior-facing task. */
+.lotti-photo-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.lotti-photo-preview img {
+  max-height: 9rem;
+  border-radius: var(--radius);
+  border: var(--border) solid var(--card-edge);
+}
+
+.lotti-photo,
+.lotti-photo-remove {
+  min-height: var(--tap);
+  white-space: nowrap;
+}
+
+/* Pairing by QR. The code is the whole point of the screen, so it gets the
+   space; everything else is one short sentence. */
+.pairing-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: stretch;
+  max-width: 40rem;
+}
+
+.pairing-qr {
+  display: block;
+  width: min(60vw, 26rem);
+  height: auto;
+  margin: 0 auto;
+  background: #fff;
+  padding: 1rem;
+  border-radius: var(--radius);
+}
+
+.pairing-choice {
+  min-height: var(--tap);
+  text-align: left;
+}
+
+.pairing-note,
+.pairing-done {
+  color: var(--ink-2);
+}
+
+.pairing-error {
+  color: var(--warn);
+}

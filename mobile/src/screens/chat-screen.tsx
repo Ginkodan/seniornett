@@ -1,0 +1,258 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { decryptAttachment, encryptAttachment, generateContentKey } from "@/lib/crypto/attachment-crypto";
+import { decodeBase64Url, encodeBase64Url } from "@/lib/crypto/e2ee";
+
+import type { ApiClient } from "@mobile/lib/api-client";
+import { collectSenderKeys, openEnvelope, sealForConversation, type DecryptedMessage } from "@mobile/lib/e2ee-client";
+import type { StoredSession } from "@mobile/lib/session";
+
+/**
+ * One conversation.
+ *
+ * Everything shown here was decrypted on this device: the server only ever
+ * held ciphertext. Messages that cannot be opened -- typically from a device
+ * whose key we no longer have after a reinstall -- are dropped rather than
+ * shown as errors, so one unreadable message never blanks the thread.
+ */
+export function ChatScreen({
+  api,
+  guard,
+  session,
+  contactId,
+  onCall,
+}: {
+  api: ApiClient;
+  guard: <T>(action: () => Promise<T>) => Promise<T | null>;
+  session: StoredSession;
+  contactId: string;
+  onCall: () => void;
+}): React.JSX.Element {
+  const [messages, setMessages] = useState<DecryptedMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const endRef = useRef<HTMLDivElement | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const participants = useMemo(() => [contactId, session.userId], [contactId, session.userId]);
+
+  const load = useCallback(async () => {
+    try {
+      const keys = await collectSenderKeys(api, participants);
+      const result = await guard(() => api.envelopes(session.deviceKeyId));
+      if (!result) {
+        return;
+      }
+
+      const opened = result.envelopes
+        .map((record) => openEnvelope(record, session, keys))
+        .filter((message): message is DecryptedMessage => message !== null)
+        .filter((message) => message.senderId === contactId || message.senderId === session.userId)
+        .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+
+      setMessages(opened);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Die Nachrichten konnten nicht geladen werden.");
+    }
+  }, [api, contactId, guard, participants, session]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [messages]);
+
+  const send = useCallback(async () => {
+    const text = draft.trim();
+    if (!text || sending) {
+      return;
+    }
+
+    setSending(true);
+    setStatus(null);
+
+    try {
+      const envelopes = await sealForConversation({
+        api,
+        session,
+        recipientUserId: contactId,
+        payload: { v: 1, kind: "text", text, sentAt: new Date().toISOString() },
+      });
+      await guard(() =>
+        api.sendEncrypted({ to: contactId, senderDeviceKeyId: session.deviceKeyId, envelopes }),
+      );
+      setDraft("");
+      await load();
+    } catch (error) {
+      // A stale key list is the one failure worth naming, because the fix is
+      // simply to try again once the new device has been fetched.
+      const message = error instanceof Error ? error.message : "Die Nachricht konnte nicht gesendet werden.";
+      setStatus(message);
+    } finally {
+      setSending(false);
+    }
+  }, [api, contactId, draft, guard, load, session, sending]);
+
+  const sendAttachment = useCallback(
+    async (file: File) => {
+      setSending(true);
+      setStatus(null);
+
+      try {
+        // Encrypted here, before it ever leaves the phone. The server stores
+        // opaque bytes and never learns the name or the type.
+        const contentKey = generateContentKey();
+        const frame = encryptAttachment(new Uint8Array(await file.arrayBuffer()), contentKey);
+        const uploaded = await guard(() => api.uploadAttachment(frame));
+        if (!uploaded) {
+          return;
+        }
+
+        const envelopes = await sealForConversation({
+          api,
+          session,
+          recipientUserId: contactId,
+          payload: {
+            v: 1,
+            kind: "attachment",
+            text: file.name,
+            sentAt: new Date().toISOString(),
+            attachment: {
+              id: uploaded.id,
+              key: encodeBase64Url(contentKey),
+              mime: file.type || "application/octet-stream",
+              name: file.name,
+              size: file.size,
+            },
+          },
+        });
+
+        await guard(() =>
+          api.sendEncrypted({
+            to: contactId,
+            senderDeviceKeyId: session.deviceKeyId,
+            envelopes,
+            attachmentIds: [uploaded.id],
+          }),
+        );
+        await load();
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "Die Datei konnte nicht gesendet werden.");
+      } finally {
+        setSending(false);
+      }
+    },
+    [api, contactId, guard, load, session],
+  );
+
+  const openAttachment = useCallback(
+    async (attachment: NonNullable<DecryptedMessage["attachment"]>) => {
+      try {
+        const frame = await guard(() => api.downloadAttachment(attachment.id));
+        if (!frame) {
+          return;
+        }
+        const bytes = decryptAttachment(frame, decodeBase64Url(attachment.key));
+
+        // Allow-list before any blob URL: an attacker-chosen mime of text/html
+        // plus attacker-chosen bytes would otherwise be script execution
+        // inside the WebView.
+        const renderable = new Set([
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "image/gif",
+          "application/pdf",
+          "audio/mpeg",
+          "audio/mp4",
+          "video/mp4",
+        ]);
+        const type = renderable.has(attachment.mime) ? attachment.mime : "application/octet-stream";
+
+        const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+        window.open(url, "_blank");
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "Die Datei konnte nicht geöffnet werden.");
+      }
+    },
+    [api, guard],
+  );
+
+  return (
+    <>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*,application/pdf"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) {
+            void sendAttachment(file);
+          }
+        }}
+      />
+
+      <button type="button" className="sn-button sn-button-secondary" onClick={onCall}>
+        Videoanruf starten
+      </button>
+
+      <div className="sn-mobile-messages">
+        {messages.length === 0 && <p className="sn-mobile-note">Noch keine Nachrichten.</p>}
+
+        {messages.map((message) => (
+          <div key={message.messageId} className="sn-mobile-bubble" data-own={message.own}>
+            {message.attachment ? (
+              <button
+                type="button"
+                className="sn-button sn-button-quiet"
+                onClick={() => void openAttachment(message.attachment!)}
+              >
+                {message.attachment.name || "Datei"} öffnen
+              </button>
+            ) : (
+              message.text
+            )}
+          </div>
+        ))}
+        <div ref={endRef} />
+      </div>
+
+      {status && (
+        <p className="sn-status sn-status-error" role="alert">
+          {status}
+        </p>
+      )}
+
+      <div className="sn-mobile-compose">
+        <textarea
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="Nachricht schreiben"
+          aria-label="Nachricht schreiben"
+        />
+        <button
+          type="button"
+          className="sn-button sn-button-secondary"
+          onClick={() => fileRef.current?.click()}
+          disabled={sending}
+        >
+          Bild
+        </button>
+        <button
+          type="button"
+          className="sn-button sn-button-primary"
+          onClick={() => void send()}
+          disabled={sending || !draft.trim()}
+        >
+          Senden
+        </button>
+      </div>
+    </>
+  );
+}

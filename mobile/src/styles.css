@@ -1,0 +1,172 @@
+/*
+ * The whole design system comes from the tablet app: the same tokens, the same
+ * sn-* primitives, the same Atkinson Hyperlegible stack. Nothing is restyled
+ * here, so the phone and the tablet cannot drift apart visually.
+ */
+/* Only the token layer is imported as plain CSS. The UI primitives live in a
+   CSS module and are pulled in through components/design-scope.ts, because
+   their rules use :global(...) and a browser would drop them silently here. */
+@import "../../src/app/globals.css";
+
+:root {
+  /* Phones are held closer than a tablet on a table, but these users are the
+     same people, so keep the generous base rather than shrinking it. */
+  --sn-mobile-gap: 1rem;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Atkinson Hyperlegible", Arial, Helvetica, Verdana, sans-serif;
+  font-size: var(--fs-md, 1.125rem);
+  line-height: 1.5;
+}
+
+.sn-mobile-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.sn-mobile-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sn-mobile-gap);
+  padding: 1rem;
+  background: var(--card);
+  border-bottom: var(--border, 2px) solid var(--card-edge);
+  min-height: var(--topbar-height, 4.5rem);
+}
+
+.sn-mobile-title {
+  font-size: var(--fs-lg, 1.4rem);
+  font-weight: 700;
+  margin: 0;
+}
+
+.sn-mobile-main {
+  flex: 1;
+  padding: var(--sn-mobile-gap);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sn-mobile-gap);
+}
+
+/* Every tappable thing clears the 44px floor the design guide requires; the
+   tablet token is more generous still and is reused unchanged. */
+.sn-mobile-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: var(--tap, 4rem);
+  padding: 0.85rem 1rem;
+  text-align: left;
+  background: var(--card);
+  border: var(--border, 2px) solid var(--card-edge);
+  border-radius: var(--radius, 0.75rem);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sn-mobile-row:focus-visible {
+  outline: var(--focus-ring, 3px solid var(--focus));
+  outline-offset: 2px;
+}
+
+.sn-mobile-row-name {
+  font-weight: 700;
+}
+
+.sn-mobile-row-detail {
+  color: var(--ink-2);
+}
+
+.sn-mobile-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.sn-mobile-bubble {
+  max-width: 85%;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius, 0.75rem);
+  background: var(--card);
+  border: var(--border, 2px) solid var(--card-edge);
+}
+
+.sn-mobile-bubble[data-own="true"] {
+  align-self: flex-end;
+  background: var(--card-2);
+}
+
+.sn-mobile-compose {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.sn-mobile-compose textarea {
+  flex: 1;
+  min-height: var(--tap, 4rem);
+  padding: 0.75rem;
+  font: inherit;
+  border: var(--border, 2px) solid var(--card-edge);
+  border-radius: var(--radius, 0.75rem);
+  background: var(--card);
+  color: inherit;
+  resize: none;
+}
+
+.sn-mobile-qr {
+  display: block;
+  width: min(72vw, 320px);
+  height: auto;
+  margin: 0 auto;
+  background: #fff;
+  padding: 0.75rem;
+  border-radius: var(--radius, 0.75rem);
+}
+
+.sn-mobile-scanner {
+  width: 100%;
+  max-height: 55vh;
+  border-radius: var(--radius, 0.75rem);
+  background: #000;
+}
+
+.sn-mobile-safety {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  font-size: var(--fs-lg, 1.4rem);
+  text-align: center;
+}
+
+.sn-mobile-note {
+  color: var(--ink-2);
+}
+
+/* Video call. The remote picture is the point of the screen, so it gets the
+   space; the self-view is a small inset confirming the camera works. */
+.sn-mobile-call-remote {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #000;
+  border-radius: var(--radius, 0.75rem);
+}
+
+.sn-mobile-call-local {
+  width: 8rem;
+  aspect-ratio: 3 / 4;
+  background: #000;
+  border-radius: var(--radius, 0.75rem);
+  border: var(--border, 2px) solid var(--card-edge);
+  align-self: flex-end;
+  margin-top: -5rem;
+  margin-right: 0.75rem;
+}

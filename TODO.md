@@ -6,11 +6,11 @@ For every change consider the `design-guide.md` before implementing a todo.
 
 Prio 1
 
-- [ ] Capacitor App (iOS/Android) gps, camera, audio, wifi, Bluetooth
-- [ ] Chatapp und Chat in SeniorNett (scan QR code, share contact, etc.)
-- [ ] Video Calls mit Kontakten
-- [ ] Lotti fragen -> Foto machen (test mit Tablet nötig)
-- [ ] Share files/images
+- [x] Capacitor App (Android) gps, camera, audio, wifi, Bluetooth — `mobile/`, APK via CI. iOS noch offen.
+- [x] Chatapp und Chat in SeniorNett (scan QR code, share contact) — E2E-verschlüsselt, Kontakte nur per QR
+- [x] Video Calls mit Kontakten — LiveKit, Anruf-UI in der App
+- [x] Lotti fragen -> Foto machen — Test auf echtem Tablet steht noch aus
+- [x] Share files/images — verschlüsselte Anhänge im Chat
 
 Prio 2
 
@@ -26,6 +26,15 @@ Prio 2
 - [x] Lotti agent capabilities
 - [ ] Hilfsangebote (Einkaufen etc.)
 - [ ] Rezepte
+
+### Offen aus diesem Durchgang
+
+- Anhänge in der Tablet-Oberfläche anzeigen (in der App fertig)
+- `/fotos-papiere` verdrahten, damit „in Album speichern" ein Ziel hat
+- LiveKit im Cluster deployen; Signalling und Medien sind entworfen, nicht ausgerollt
+- CSP setzen: der private Schlüssel des Tablets liegt im localStorage
+- Gruppenchat (Stammtisch) ist weiterhin unverschlüsselt — Lock-Symbol darf das nicht verwischen
+- iOS
 
 ### Track
 
