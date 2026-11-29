@@ -328,6 +328,20 @@
       "sendTable": "Die Nachricht an die Gruppe konnte nicht gesendet werden.",
       "topic": "Die Gruppe konnte nicht gewechselt werden.",
       "privateChat": "Der private Chat konnte nicht geöffnet werden."
+    },
+    "call": {
+      "aria": "Videoanruf",
+      "start": "Videoanruf starten",
+      "incoming": "Anruf",
+      "accept": "Annehmen",
+      "decline": "Ablehnen",
+      "hangUp": "Auflegen",
+      "connecting": "Verbindung wird aufgebaut.",
+      "live": "Sie sind verbunden.",
+      "ended": "Das Gespräch ist beendet.",
+      "failed": "Der Anruf konnte nicht aufgebaut werden.",
+      "muteOn": "Mikrofon ausschalten",
+      "muteOff": "Mikrofon einschalten"
     }
   },
   "lotti": {

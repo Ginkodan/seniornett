@@ -154,4 +154,26 @@ async function runDdl(): Promise<void> {
       END IF;
     END $$
   `);
+
+  // A ringing call, held just long enough to be answered.
+  //
+  // pg_notify alone cannot ring the tablet: the intranet blocks /api/, so the
+  // tablet has no event stream and asks instead. A transient notification
+  // would simply be missed. Keeping the invite also means a phone whose radio
+  // dropped for two seconds still finds the call waiting.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS chat_call_invites (
+      room text PRIMARY KEY,
+      from_user_id text NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+      to_user_id text NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+      url text NOT NULL,
+      state text NOT NULL DEFAULT 'ringing',
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS chat_call_invites_callee_idx
+      ON chat_call_invites (to_user_id, created_at DESC)
+  `);
 }

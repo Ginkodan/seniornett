@@ -20,12 +20,15 @@ export function ChatScreen({
   guard,
   session,
   contactId,
+  refreshSignal,
   onCall,
 }: {
   api: ApiClient;
   guard: <T>(action: () => Promise<T>) => Promise<T | null>;
   session: StoredSession;
   contactId: string;
+  /** Bumped when a message arrives, so an open conversation reloads. */
+  refreshSignal?: number;
   onCall: () => void;
 }): React.JSX.Element {
   const [messages, setMessages] = useState<DecryptedMessage[]>([]);
@@ -59,7 +62,10 @@ export function ChatScreen({
 
   useEffect(() => {
     void load();
-  }, [load]);
+    // refreshSignal is a dependency on purpose: it changes when the stream
+    // reports a new message, which is what makes a conversation update while
+    // somebody is reading it rather than only when it is reopened.
+  }, [load, refreshSignal]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });

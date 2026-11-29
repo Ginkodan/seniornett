@@ -170,3 +170,43 @@ body {
   margin-top: -5rem;
   margin-right: 0.75rem;
 }
+
+/* The ringing screen. It covers everything else, because it is an
+   interruption and the person should not have to find it among other
+   controls. The two answers are separated so that a shaky hand reaching for
+   one cannot land on the other. */
+.sn-mobile-incoming {
+  justify-content: center;
+  align-items: center;
+  gap: 2rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.sn-mobile-incoming-label {
+  font-size: var(--fs-base);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft, var(--ink));
+  margin: 0;
+}
+
+.sn-mobile-incoming-name {
+  font-size: calc(var(--fs-base) * 2);
+  line-height: 1.2;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sn-mobile-incoming-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.sn-mobile-incoming-actions .sn-button {
+  min-height: 5.5rem;
+  font-size: calc(var(--fs-base) * 1.25);
+}

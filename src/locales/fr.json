@@ -328,6 +328,20 @@
       "sendTable": "Le message au groupe n'a pas pu être envoyé.",
       "topic": "Le groupe n'a pas pu être changé.",
       "privateChat": "La discussion privée n'a pas pu être ouverte."
+    },
+    "call": {
+      "aria": "Appel vidéo",
+      "start": "Démarrer l'appel vidéo",
+      "incoming": "Appel",
+      "accept": "Répondre",
+      "decline": "Refuser",
+      "hangUp": "Raccrocher",
+      "connecting": "Connexion en cours.",
+      "live": "Vous êtes connecté.",
+      "ended": "L'appel est terminé.",
+      "failed": "L'appel n'a pas pu être établi.",
+      "muteOn": "Couper le micro",
+      "muteOff": "Activer le micro"
     }
   },
   "lotti": {

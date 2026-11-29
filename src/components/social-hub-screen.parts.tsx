@@ -141,6 +141,7 @@ export function PrivateConversation({
   onToggleProfile,
   onDraftChange,
   onSend,
+  onStartCall,
   t,
   localeTag,
 }) {
@@ -167,9 +168,14 @@ export function PrivateConversation({
             <h2>{contact.name}</h2>
             <p>{area === "care" ? t("socialHub.care.lead") : contact.label || t("socialHub.friends.lead")}</p>
           </div>
-          <button type="button" className="btn social-hub-profile-toggle" onClick={onToggleProfile}>
-            {showProfile ? t("common.close") : t("socialHub.profile.show")}
-          </button>
+          <div className="social-hub-conversation-actions">
+            <button type="button" className="btn social-hub-call-start" onClick={onStartCall}>
+              {t("socialHub.call.start")}
+            </button>
+            <button type="button" className="btn social-hub-profile-toggle" onClick={onToggleProfile}>
+              {showProfile ? t("common.close") : t("socialHub.profile.show")}
+            </button>
+          </div>
         </div>
 
         {showProfile ? (

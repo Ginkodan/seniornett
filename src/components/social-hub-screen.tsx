@@ -13,6 +13,9 @@ import {
 } from "@/app/actions/social-hub";
 import { useAppState } from "./app-provider";
 import { useEncryptedChat } from "./chat/use-encrypted-chat";
+import { CallPanel } from "./call/call-panel";
+import { IncomingCall } from "./call/incoming-call";
+import { useCalls } from "./call/use-calls";
 import { SeniorNetPage } from "./ui";
 import {
   ContactButton,
@@ -79,6 +82,7 @@ function getInitialArea(value) {
 export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
   const { t, localeTag } = useAppState();
   const encryptedChat = useEncryptedChat();
+  const calls = useCalls(true);
   const refreshTimerRef = React.useRef(null);
   const privateEndRef = React.useRef(null);
   const tableEndRef = React.useRef(null);
@@ -432,6 +436,40 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
     }
   }
 
+  // A call owns the screen while it lasts: the person is talking to somebody
+  // and everything else is a way to lose the call by accident.
+  if (calls.grant) {
+    return (
+      <SeniorNetPage title={t("socialHub.title")}>
+        <CallPanel
+          grant={calls.grant}
+          contactName={selectedConversation?.name || t("socialHub.call.aria")}
+          onLeave={() => void calls.leave()}
+          t={t}
+        />
+      </SeniorNetPage>
+    );
+  }
+
+  if (calls.ringing) {
+    // The bootstrap splits people into caretakers and friends; a caller can be
+    // in either, so both are searched rather than guessing which.
+    const caller = [...(bootstrap?.caretakers || []), ...(bootstrap?.friends || [])].find(
+      (contact) => contact.id === calls.ringing.from,
+    );
+    return (
+      <SeniorNetPage title={t("socialHub.title")}>
+        <IncomingCall
+          callerName={caller?.name || t("socialHub.call.incoming")}
+          onAccept={() => void calls.accept()}
+          onDecline={() => void calls.decline()}
+          busy={calls.busy}
+          t={t}
+        />
+      </SeniorNetPage>
+    );
+  }
+
   return (
     <SeniorNetPage
       title={t("socialHub.title")}
@@ -682,6 +720,7 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
               onToggleProfile={() => setShowPrivateProfile((current) => !current)}
               onDraftChange={setPrivateDraft}
               onSend={sendPrivateMessage}
+              onStartCall={() => void calls.start(selectedConversation.id)}
               t={t}
               localeTag={localeTag}
             />

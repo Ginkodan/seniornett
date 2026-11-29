@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 
+import { answerCall, endCall, ringingCallFor, startCall } from "@/lib/chat/calls";
 import { listDeviceKeys, publishDeviceKey } from "@/lib/chat/device-keys";
 import { listEnvelopesForDevice, sendEncryptedMessage, type OutgoingEnvelope } from "@/lib/chat/encrypted-messages";
 import { createPairingInvite, getPairingStatus, type PairingPurpose } from "@/lib/chat/pairing";
@@ -72,4 +73,31 @@ export async function listEnvelopesAction(input: { deviceKeyId: string; sinceId?
 export async function currentChatUserIdAction(): Promise<{ userId: string }> {
   const identity = requireIdentityHeaders(await headers());
   return { userId: identity.userId };
+}
+
+/**
+ * The tablet's half of calling.
+ *
+ * The intranet blocks /api/, so the tablet cannot use the bearer routes or
+ * hold an event stream. It asks for a ringing call on the same three-second
+ * cadence the rest of the screen already polls on.
+ */
+export async function startCallAction(input: { with: string }) {
+  const identity = requireIdentityHeaders(await headers());
+  return startCall(identity, input.with);
+}
+
+export async function ringingCallAction() {
+  const identity = requireIdentityHeaders(await headers());
+  return { call: await ringingCallFor(identity) };
+}
+
+export async function answerCallAction(input: { room: string }) {
+  const identity = requireIdentityHeaders(await headers());
+  return answerCall(identity, input.room);
+}
+
+export async function endCallAction(input: { room: string }) {
+  const identity = requireIdentityHeaders(await headers());
+  await endCall(identity, input.room);
 }
