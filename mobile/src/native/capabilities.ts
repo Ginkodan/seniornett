@@ -17,7 +17,39 @@ export type CapabilityState =
   | { status: "granted"; detail: string }
   | { status: "denied"; detail: string }
   | { status: "blocked"; detail: string }
-  | { status: "unavailable"; detail: string };
+  | { status: "unavailable"; detail: string }
+  // Permission is fine and the hardware exists; the answer just did not
+  // arrive. Distinct from "denied", because the thing to do about it is
+  // different and telling someone they were refused when they were not is a
+  // small lie the UI should not tell.
+  | { status: "no-answer"; detail: string };
+
+/**
+ * Every probe gets a deadline.
+ *
+ * Found on an emulator: BluetoothLe.initialize() never resolves when there is
+ * no radio, and a plugin permission request never resolves while a native
+ * dialog sits unanswered. Either leaves the card on "Wird geprüft ..." for
+ * ever, which is not one of the three states a screen is allowed to be in.
+ */
+const PROBE_TIMEOUT_MS = 12_000;
+
+async function withDeadline(
+  work: () => Promise<CapabilityState>,
+  timedOut: CapabilityState,
+): Promise<CapabilityState> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work(),
+      new Promise<CapabilityState>((resolve) => {
+        timer = setTimeout(() => resolve(timedOut), PROBE_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function isNative(): boolean {
   return Capacitor.isNativePlatform();
@@ -31,12 +63,24 @@ export async function probeLocation(): Promise<CapabilityState> {
       return { status: "blocked", detail: "Standort ist in den Einstellungen gesperrt." };
     }
 
-    const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 15_000 });
+    // A recent fix is accepted rather than demanding a fresh one: indoors a
+    // tablet can easily take longer than any sensible wait, and the last
+    // known position is far more useful than an error.
+    const position = await Geolocation.getCurrentPosition({
+      enableHighAccuracy: false,
+      timeout: 25_000,
+      maximumAge: 600_000,
+    });
     return {
       status: "granted",
       detail: `${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}`,
     };
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/time/i.test(message)) {
+      // Not the same thing as "this device has no GPS", and the advice differs.
+      return { status: "no-answer", detail: "Kein Standort gefunden. Versuchen Sie es in der Nähe eines Fensters." };
+    }
     return fallback(error, "Standort ist auf diesem Geraet nicht verfuegbar.");
   }
 }
@@ -125,11 +169,22 @@ export async function probeBluetooth(): Promise<CapabilityState> {
 }
 
 export const CAPABILITY_PROBES: Record<CapabilityId, () => Promise<CapabilityState>> = {
-  location: probeLocation,
-  camera: probeCamera,
-  audio: probeAudio,
-  wifi: probeWifi,
-  bluetooth: probeBluetooth,
+  location: () =>
+    withDeadline(probeLocation, {
+      status: "no-answer",
+      detail: "Kein Standort gefunden. Versuchen Sie es in der Nähe eines Fensters.",
+    }),
+  camera: () =>
+    withDeadline(probeCamera, { status: "no-answer", detail: "Die Freigabe wurde nicht beantwortet." }),
+  audio: () =>
+    withDeadline(probeAudio, { status: "no-answer", detail: "Die Freigabe wurde nicht beantwortet." }),
+  wifi: () =>
+    withDeadline(probeWifi, { status: "unavailable", detail: "WLAN-Suche hat nicht geantwortet." }),
+  bluetooth: () =>
+    withDeadline(probeBluetooth, {
+      status: "unavailable",
+      detail: "Bluetooth ist auf diesem Geraet nicht verfuegbar.",
+    }),
 };
 
 function fallback(error: unknown, detail: string): CapabilityState {

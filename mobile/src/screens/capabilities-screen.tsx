@@ -92,6 +92,9 @@ function describe(state: CapabilityState): string {
       return `Nicht erlaubt. ${state.detail}`;
     case "blocked":
       return `Gesperrt. ${state.detail} Sie können das in den Einstellungen ändern.`;
+    case "no-answer":
+      // No prefix: the detail already says what happened and what to try.
+      return state.detail;
     case "unavailable":
       return state.detail;
   }
