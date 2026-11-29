@@ -56,8 +56,11 @@ export type EnvelopeRecord = {
 };
 
 export function resolveApiBase(): string {
-  const configured = import.meta.env.VITE_SENIORNETT_API_BASE;
-  return (configured ?? "http://10.0.2.2:5176").replace(/\/+$/, "");
+  // Read through a cast rather than Vite's ImportMetaEnv: this module is also
+  // unit-tested from the Next project's tsconfig, which does not pull in
+  // vite/client types.
+  const env = import.meta.env as unknown as Record<string, string | undefined> | undefined;
+  return (env?.VITE_SENIORNETT_API_BASE ?? "http://10.0.2.2:5176").replace(/\/+$/, "");
 }
 
 export function joinUrl(base: string, path: string): string {

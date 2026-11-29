@@ -183,3 +183,25 @@ textarea:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+/* Ask Lotti about a photo. The capture control sits beside the send button,
+   but the flow is deliberately sequential -- take a picture, then ask -- as
+   docs/product-boundaries.md requires for a senior-facing task. */
+.lotti-photo-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.lotti-photo-preview img {
+  max-height: 9rem;
+  border-radius: var(--radius);
+  border: var(--border) solid var(--card-edge);
+}
+
+.lotti-photo,
+.lotti-photo-remove {
+  min-height: var(--tap);
+  white-space: nowrap;
+}

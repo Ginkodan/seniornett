@@ -18,8 +18,20 @@ export type McpRuntimeLocation = {
   label?: string;
 };
 
+export type McpRuntimeImage = {
+  /** Raw base64 or a data: URL; the vision path accepts either. */
+  base64: string;
+  mimeType: string;
+};
+
 export type McpRuntimeContext = {
   location?: McpRuntimeLocation;
+  /**
+   * A photo the person just took. Present only for the "ask Lotti about this
+   * picture" flow; no MCP tool can see an image, so its presence routes the
+   * request to the vision model instead of the planner loop.
+   */
+  image?: McpRuntimeImage;
 };
 
 export interface McpToolObservation {
