@@ -5,7 +5,6 @@ import { headers } from "next/headers";
 import {
   buildSocialHubBootstrap,
   connectSocialHubTablePerson,
-  sendSocialHubPrivateMessage,
   sendSocialHubTableMessage,
   selectSocialHubGroupTopic,
   setSocialHubTopic,
@@ -30,12 +29,6 @@ export async function selectSocialHubGroupTopicAction(topicId: string) {
   return selectSocialHubGroupTopic(identity, topicId);
 }
 
-export async function sendSocialHubPrivateMessageAction(contactUserId: string, text: string) {
-  const requestHeaders = await headers();
-  const identity = requireIdentityHeaders(requestHeaders);
-
-  return sendSocialHubPrivateMessage(identity, contactUserId, text);
-}
 
 export async function sendSocialHubTableMessageAction(topicId: string, text: string) {
   const requestHeaders = await headers();

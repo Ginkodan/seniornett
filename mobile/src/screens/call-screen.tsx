@@ -18,6 +18,7 @@ export function CallScreen({
   contactId,
   contactName,
   autoJoin = false,
+  answerRoom,
   onLeave,
 }: {
   api: ApiClient;
@@ -25,6 +26,8 @@ export function CallScreen({
   contactName: string;
   /** True when arriving from an answered call, so it connects on its own. */
   autoJoin?: boolean;
+  /** Set when answering: the room that is already ringing. */
+  answerRoom?: string;
   onLeave: () => void;
 }): React.JSX.Element {
   const [state, setState] = useState<CallState>("idle");
@@ -36,10 +39,17 @@ export function CallScreen({
   const remoteRef = useRef<HTMLVideoElement | null>(null);
 
   const hangUp = useCallback(async () => {
-    await roomRef.current?.disconnect();
+    const joined = roomRef.current;
+    await joined?.disconnect();
     roomRef.current = null;
     setState("ended");
-  }, []);
+    // Ends it for the other side too, so hanging up does not leave them
+    // waiting in an empty room.
+    const name = answerRoom ?? joined?.name;
+    if (name) {
+      await api.endCall(name).catch(() => undefined);
+    }
+  }, [api, answerRoom]);
 
   useEffect(() => () => void roomRef.current?.disconnect(), []);
 
@@ -60,7 +70,9 @@ export function CallScreen({
     setMessage(null);
 
     try {
-      const grant = await api.callToken(contactId);
+      // Answering joins the call that is ringing; only an outgoing call mints
+      // a new one. Minting on answer re-rang the caller and swapped the sides.
+      const grant = answerRoom ? await api.answerCall(answerRoom) : await api.callToken(contactId);
       const room = new Room({ adaptiveStream: true, dynacast: true });
       roomRef.current = room;
 
@@ -90,7 +102,7 @@ export function CallScreen({
       setMessage(error instanceof Error ? error.message : "Der Anruf konnte nicht aufgebaut werden.");
       setState("failed");
     }
-  }, [api, contactId]);
+  }, [api, contactId, answerRoom]);
 
   const toggleMic = useCallback(async () => {
     const room = roomRef.current;

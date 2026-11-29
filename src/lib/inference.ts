@@ -21,8 +21,6 @@ type InferResult<TPayload = unknown> = {
   text: string;
 };
 
-// The endpoint moved to blizzard.busykoala.io and gained bearer auth; the old
-// megazord host no longer terminates TLS for this name at all, so every call
 // The endpoint moved to blizzard.busykoala.io, gained bearer auth, and now
 // speaks the OpenAI chat-completions protocol rather than the bespoke /infer
 // shape this file was written against. All three together meant every call

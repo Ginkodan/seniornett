@@ -20,6 +20,14 @@ import { useEffect, useRef, useState } from "react";
 // the decode does not run flat out against every camera frame.
 const SCAN_INTERVAL_MS = 120;
 
+// Roughly a second of frames: long enough to be sure the platform decoder is
+// not going to answer, short enough that a working one is kept.
+const GIVE_UP_AFTER_ATTEMPTS = 8;
+
+// Wide enough to read a code held at arm's length, far cheaper than a full
+// camera frame.
+const DECODE_WIDTH = 640;
+
 type BarcodeDetectorLike = {
   detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]>;
 };
@@ -68,7 +76,8 @@ export function QrScanner({
 
       const DetectorCtor = (globalThis as { BarcodeDetector?: new (options: { formats: string[] }) => BarcodeDetectorLike })
         .BarcodeDetector;
-      const detector = DetectorCtor ? new DetectorCtor({ formats: ["qr_code"] }) : null;
+      let detector = DetectorCtor ? new DetectorCtor({ formats: ["qr_code"] }) : null;
+      let detectorAttempts = 0;
 
       const readFrame = async (): Promise<string | null> => {
         if (detector) {
@@ -78,18 +87,36 @@ export function QrScanner({
               return found[0].rawValue;
             }
           } catch {
-            // A detector that errors is treated the same as one that finds
-            // nothing: fall through to jsQR rather than stall on it.
+            // An erroring detector is as useless as one that finds nothing.
+            detectorAttempts = GIVE_UP_AFTER_ATTEMPTS;
+          }
+
+          // Whether the platform decoder works is decided once, not per frame.
+          // On Android it reports qr_code among its supported formats and then
+          // silently returns nothing, because the barcode module ships
+          // separately -- so jsQR has to run too. Once it has had its chance,
+          // stop paying for it on every frame.
+          detectorAttempts += 1;
+          if (detectorAttempts >= GIVE_UP_AFTER_ATTEMPTS) {
+            detector = null;
           }
         }
 
         if (!context) {
           return null;
         }
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const image = context.getImageData(0, 0, canvas.width, canvas.height);
+
+        // Decoding cost is linear in pixels and a 1080p frame is eight times a
+        // 640-wide one, with no difference to what can be read at arm's length.
+        const scale = Math.min(1, DECODE_WIDTH / video.videoWidth);
+        const width = Math.round(video.videoWidth * scale);
+        const height = Math.round(video.videoHeight * scale);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        context.drawImage(video, 0, 0, width, height);
+        const image = context.getImageData(0, 0, width, height);
         return jsQR(image.data, image.width, image.height)?.data ?? null;
       };
 

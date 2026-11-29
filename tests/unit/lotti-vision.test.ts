@@ -30,9 +30,10 @@ describe("lotti vision", () => {
     expect(answer).toMatchObject({ ok: true, text: "Das ist ein Apfelkuchen." });
     const [prompt, image] = inferImage.mock.calls[0];
     expect(prompt).toContain("Was ist das?");
-    // Raw base64 is labelled as the JPEG the phone camera produces, because the
-    // model is told the media type rather than left to sniff the bytes.
-    expect(image).toBe("data:image/jpeg;base64,QUJD");
+    // Forwarded untouched. Labelling a bare payload with a media type is
+    // inferImage's job, and tests/unit/inference-protocol.test.ts covers it
+    // there -- doing it here too put the default in two places.
+    expect(image).toBe("QUJD");
   });
 
   test("keeps the media type a data URL already carries", async () => {

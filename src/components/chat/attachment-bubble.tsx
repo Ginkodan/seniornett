@@ -2,7 +2,8 @@
 
 import React from "react";
 
-import { isViewable, type Attachment } from "@/components/chat/use-encrypted-chat";
+import { type Attachment } from "@/components/chat/use-encrypted-chat";
+import { isInlineImageMime } from "@/lib/chat/attachment-policy";
 
 /**
  * A file inside a conversation.
@@ -69,10 +70,10 @@ export function AttachmentBubble({
 
   return (
     <div className="messaging-attachment">
-      <button type="button" className="btn" onClick={() => void open()} disabled={busy || !isViewable(attachment)}>
+      <button type="button" className="btn" onClick={() => void open()} disabled={busy || !isInlineImageMime(attachment.mime)}>
         {busy ? t("socialHub.attachment.opening") : attachment.name || t("socialHub.attachment.image")}
       </button>
-      {!isViewable(attachment) ? <p>{t("socialHub.attachment.unsupported")}</p> : null}
+      {!isInlineImageMime(attachment.mime) ? <p>{t("socialHub.attachment.unsupported")}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>
   );

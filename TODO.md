@@ -8,9 +8,9 @@ Prio 1
 
 - [x] Capacitor App (Android) gps, camera, audio, wifi, Bluetooth — `mobile/`, APK via CI. iOS noch offen.
 - [x] Chatapp und Chat in SeniorNett (scan QR code, share contact) — E2E-verschlüsselt, Kontakte nur per QR
-- [x] Video Calls mit Kontakten — LiveKit, Anruf-UI in der App
-- [x] Lotti fragen -> Foto machen — Test auf echtem Tablet steht noch aus
-- [x] Share files/images — verschlüsselte Anhänge im Chat
+- [x] Video Calls mit Kontakten — LiveKit, Anruf-UI auf Handy und Tablet, beide Richtungen
+- [x] Lotti fragen -> Foto machen — produktiv geprüft; Test auf echter Tablet-Hardware steht noch aus
+- [x] Share files/images — verschlüsselte Anhänge, Handy und Tablet
 
 Prio 2
 

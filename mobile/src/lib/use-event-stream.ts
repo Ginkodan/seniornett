@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { openEventStream } from "@mobile/lib/sse-client";
 import type { StoredSession } from "@mobile/lib/session";
@@ -19,13 +19,22 @@ import type { StoredSession } from "@mobile/lib/session";
 export type IncomingCall = {
   room: string;
   from: string;
+  fromName: string;
   url: string;
 };
 
 type ChatEvent =
   | { scope: "private"; senderId: string; recipientId: string }
   | { scope: "table" }
-  | { scope: "call"; room: string; from: string; to: string; url: string };
+  | {
+      scope: "call";
+      state: "ringing" | "answered" | "ended";
+      room: string;
+      from: string;
+      to: string;
+      url: string;
+      fromName: string;
+    };
 
 export type EventStream = {
   /** Increments whenever a private message arrives, to retrigger a reload. */
@@ -39,11 +48,6 @@ export function useEventStream(session: StoredSession | null, baseUrl: string): 
   const [messageTick, setMessageTick] = useState(0);
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
   const [connected, setConnected] = useState(false);
-
-  // Read inside the event handler without making it a dependency, so a ringing
-  // call does not tear the connection down and rebuild it.
-  const ringing = useRef(false);
-  ringing.current = incomingCall !== null;
 
   useEffect(() => {
     if (!session) {
@@ -72,10 +76,24 @@ export function useEventStream(session: StoredSession | null, baseUrl: string): 
           return;
         }
 
-        // Only ring for calls addressed to us, and never replace a call that
-        // is already ringing -- the person is looking at a name and deciding.
-        if (parsed.scope === "call" && parsed.to === session.userId && !ringing.current) {
-          setIncomingCall({ room: parsed.room, from: parsed.from, url: parsed.url });
+        if (parsed.scope !== "call") {
+          return;
+        }
+
+        // Anything other than a ring ends it. Without this the phone kept
+        // ringing after the caller hung up, after the call was answered on
+        // another device, and after it was declined.
+        if (parsed.state !== "ringing") {
+          setIncomingCall((current) => (current?.room === parsed.room ? null : current));
+          return;
+        }
+
+        if (parsed.to === session.userId) {
+          // Never replaces a call already ringing -- the person is looking at
+          // a name and deciding.
+          setIncomingCall((current) =>
+            current ?? { room: parsed.room, from: parsed.from, fromName: parsed.fromName, url: parsed.url },
+          );
         }
       },
     });

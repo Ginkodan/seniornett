@@ -81,13 +81,16 @@ function getInitialArea(value) {
 
 export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
   const { t, localeTag } = useAppState();
-  const encryptedChat = useEncryptedChat();
-  const calls = useCalls(true);
   const refreshTimerRef = React.useRef(null);
   const privateEndRef = React.useRef(null);
   const tableEndRef = React.useRef(null);
   const initialContactAppliedRef = React.useRef(false);
   const [bootstrap, setBootstrap] = React.useState(null);
+  // The signed-in user's id comes from the bootstrap this screen already
+  // loads; asking the server again for the same fact was a round trip to
+  // learn something it had just been told.
+  const encryptedChat = useEncryptedChat(bootstrap?.user?.id);
+  const calls = useCalls();
   const [activeArea, setActiveArea] = React.useState(getInitialArea(initialArea));
   const [selectedGroupTopicId, setSelectedGroupTopicId] = React.useState("");
   const [selectedContactId, setSelectedContactId] = React.useState(initialContactId);

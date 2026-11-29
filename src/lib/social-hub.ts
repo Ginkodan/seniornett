@@ -1,4 +1,4 @@
-import { buildChatBootstrap, sendChatMessage, type ChatContact } from "@/lib/chat-core";
+import { buildChatBootstrap, type ChatContact } from "@/lib/chat-core";
 import {
   buildTableChatBootstrap,
   hopToPrivateChat,
@@ -61,14 +61,6 @@ export async function selectSocialHubGroupTopic(
   topicId: string
 ): Promise<SocialHubBootstrap> {
   return buildSocialHubBootstrap(identity, topicId);
-}
-
-export async function sendSocialHubPrivateMessage(
-  identity: RequestIdentity,
-  contactUserId: string,
-  text: string
-) {
-  return sendChatMessage(identity, contactUserId, text);
 }
 
 export async function sendSocialHubTableMessage(identity: RequestIdentity, topicId: string, text: string) {

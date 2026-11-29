@@ -173,6 +173,13 @@ export function createApiClient(baseUrl: string, token: string, fetchImpl: typeo
 
     callToken: (withUserId: string) =>
       call<{ token: string; url: string; room: string }>("/api/ext/calls/token", "POST", { with: withUserId }),
+
+    // Answering is its own operation: minting a fresh token re-rang the
+    // caller and swapped the two sides of the call.
+    answerCall: (room: string) =>
+      call<{ token: string; url: string; room: string }>("/api/ext/calls/answer", "POST", { room }),
+
+    endCall: (room: string) => call<{ ok: true }>("/api/ext/calls/end", "POST", { room }),
   };
 }
 

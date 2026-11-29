@@ -17,7 +17,15 @@ export const OPTIONS = preflight;
 type ChatEvent =
   | { scope: "private"; id: string; senderId: string; recipientId: string; text: string; timestamp: string }
   | { scope: "table"; id: string; topicId: string; senderId: string; text: string; timestamp: string }
-  | { scope: "call"; room: string; from: string; to: string; url: string };
+  | {
+      scope: "call";
+      state: "ringing" | "answered" | "ended";
+      room: string;
+      from: string;
+      to: string;
+      url: string;
+      fromName: string;
+    };
 
 export async function GET(req: Request): Promise<Response> {
   const cors = corsHeaders(req.headers.get("origin"));
@@ -41,7 +49,9 @@ export async function GET(req: Request): Promise<Response> {
       return event.senderId === uid || event.recipientId === uid;
     }
     if (event.scope === "call") {
-      return event.to === uid;
+      // Both sides, not just the callee: the caller has to learn that somebody
+      // picked up or hung up, or their screen waits on a call that is over.
+      return event.to === uid || event.from === uid;
     }
     // table: deliver only to members of the topic
     const { rows } = await getPool().query(

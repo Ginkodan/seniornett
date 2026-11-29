@@ -3,12 +3,12 @@
 import React from "react";
 
 import {
-  currentChatUserIdAction,
   listDeviceKeysAction,
   listEnvelopesAction,
   readAttachmentAction,
   sendEncryptedMessageAction,
 } from "@/app/actions/chat-e2ee";
+import { isInlineImageMime, safeBlobMime } from "@/lib/chat/attachment-policy";
 import { decryptAttachment } from "@/lib/crypto/attachment-crypto";
 import { decodeBase64Url } from "@/lib/crypto/e2ee";
 import {
@@ -19,7 +19,7 @@ import {
   type DeviceIdentity,
   type MessagePayload,
 } from "@/lib/chat/envelope-client";
-import { readTabletDeviceKey } from "@/lib/chat/tablet-identity";
+import { tabletIdentity } from "@/lib/chat/tablet-identity";
 
 /**
  * The tablet's end of encrypted 1:1 chat.
@@ -38,19 +38,6 @@ const POLL_MS = 3000;
 
 export type Attachment = NonNullable<MessagePayload["attachment"]>;
 
-/**
- * Types that are safe to hand a browser as a blob URL.
- *
- * An allow-list rather than whatever the sender claimed: the mime and the
- * bytes both come from the other end, and "image/svg+xml" or text/html would
- * be script execution on this origin.
- */
-const VIEWABLE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"]);
-
-export function isViewable(attachment: Attachment): boolean {
-  return VIEWABLE_TYPES.has(attachment.mime);
-}
-
 export type EncryptedChat = {
   /** Message id to plaintext, for messages this device can read. */
   texts: Map<string, string>;
@@ -65,10 +52,11 @@ export type EncryptedChat = {
   send: (recipientUserId: string, text: string) => Promise<void>;
 };
 
-export function useEncryptedChat(): EncryptedChat {
+export function useEncryptedChat(currentUserId: string | undefined): EncryptedChat {
+  // One value rather than two booleans: "not ready and not enrolled" was a
+  // state that could never occur, and both flags were always written together.
+  const [status, setStatus] = React.useState<"loading" | "unenrolled" | "ready">("loading");
   const [identity, setIdentity] = React.useState<DeviceIdentity | null>(null);
-  const [enrolled, setEnrolled] = React.useState(true);
-  const [ready, setReady] = React.useState(false);
   const [texts, setTexts] = React.useState<Map<string, string>>(() => new Map());
   const [attachments, setAttachments] = React.useState<Map<string, Attachment>>(() => new Map());
 
@@ -78,38 +66,31 @@ export function useEncryptedChat(): EncryptedChat {
   const senderKeys = React.useRef<Map<string, string>>(new Map());
 
   React.useEffect(() => {
+    if (!currentUserId) {
+      return;
+    }
+
     let cancelled = false;
 
-    // The device key is read here rather than as initial state because
-    // localStorage does not exist while this renders on the server, and a
-    // guess at render time would differ from what the browser then finds.
-    const resolve = async (): Promise<void> => {
-      const stored = readTabletDeviceKey();
-
-      try {
-        if (!stored) {
-          throw new Error("no device key on this tablet");
-        }
-        const { userId } = await currentChatUserIdAction();
-        if (!cancelled) {
-          setIdentity({ userId, ...stored });
-        }
-      } catch {
-        // Without a key or an identity nothing can be opened; the conversation
-        // then says so rather than showing empty bubbles.
-        if (!cancelled) {
-          setEnrolled(false);
-          setReady(true);
-        }
+    // Deferred rather than read in the effect body: localStorage does not
+    // exist while this renders on the server, so it cannot be initial state,
+    // and setting state synchronously in an effect cascades renders.
+    void Promise.resolve().then(() => {
+      if (cancelled) {
+        return;
       }
-    };
-
-    void resolve();
+      const identified = tabletIdentity(currentUserId);
+      if (identified) {
+        setIdentity(identified);
+      } else {
+        setStatus("unenrolled");
+      }
+    });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [currentUserId]);
 
   React.useEffect(() => {
     if (!identity) {
@@ -177,7 +158,7 @@ export function useEncryptedChat(): EncryptedChat {
         // stay on screen rather than flickering out.
       } finally {
         if (!cancelled) {
-          setReady(true);
+          setStatus((current) => (current === "loading" ? "ready" : current));
         }
       }
     };
@@ -214,7 +195,7 @@ export function useEncryptedChat(): EncryptedChat {
   );
 
   const openAttachment = React.useCallback(async (attachment: Attachment): Promise<string> => {
-    if (!isViewable(attachment)) {
+    if (!isInlineImageMime(attachment.mime)) {
       throw new Error("Diese Art von Datei kann hier nicht angezeigt werden.");
     }
 
@@ -224,8 +205,8 @@ export function useEncryptedChat(): EncryptedChat {
 
     // The type comes from the allow-list, not from the sender, so a file whose
     // bytes disagree with its claimed type still cannot run as script here.
-    return URL.createObjectURL(new Blob([plaintext as BlobPart], { type: attachment.mime }));
+    return URL.createObjectURL(new Blob([plaintext as BlobPart], { type: safeBlobMime(attachment.mime) }));
   }, []);
 
-  return { texts, attachments, openAttachment, ready, enrolled, send };
+  return { texts, attachments, openAttachment, ready: status !== "loading", enrolled: status !== "unenrolled", send };
 }

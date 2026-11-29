@@ -15,7 +15,7 @@ import { PairScreen } from "@mobile/screens/pair-screen";
 export type Screen =
   | { name: "contacts" }
   | { name: "chat"; contactId: string; contactName: string }
-  | { name: "call"; contactId: string; contactName: string; autoJoin?: boolean }
+  | { name: "call"; contactId: string; contactName: string; room?: string; autoJoin?: boolean }
   | { name: "pair" }
   | { name: "capabilities" };
 
@@ -38,7 +38,6 @@ export function App(): React.JSX.Element {
   // One stream for the whole app: it both keeps an open conversation current
   // and rings the phone when somebody calls.
   const { messageTick, incomingCall, dismissCall } = useEventStream(session, baseUrl);
-  const [callerName, setCallerName] = useState("");
 
   useEffect(() => {
     void sessionStore.get().then((stored) => {
@@ -58,31 +57,6 @@ export function App(): React.JSX.Element {
     [baseUrl, session],
   );
 
-  // The event carries a user id; the person needs a name. Looked up when the
-  // phone starts ringing rather than kept in sync, because it is one request
-  // and only ever needed at this moment.
-  useEffect(() => {
-    if (!incomingCall || !api) {
-      return;
-    }
-
-    let cancelled = false;
-    void api
-      .conversations()
-      .then(({ contacts }) => {
-        const match = contacts.find((contact) => contact.id === incomingCall.from);
-        if (!cancelled && match) {
-          setCallerName(match.name);
-        }
-      })
-      .catch(() => {
-        // A name we cannot resolve still rings, just without one.
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [incomingCall, api]);
 
   /**
    * Any expired session anywhere in the app lands the user back on enrolment
@@ -132,12 +106,22 @@ export function App(): React.JSX.Element {
   if (incomingCall && session) {
     return (
       <IncomingCallScreen
-        callerName={callerName || "Unbekannt"}
+        callerName={incomingCall.fromName || "Unbekannt"}
         onAccept={() => {
-          setScreen({ name: "call", contactId: incomingCall.from, contactName: callerName || "Anruf", autoJoin: true });
+          setScreen({
+            name: "call",
+            contactId: incomingCall.from,
+            contactName: incomingCall.fromName || "Anruf",
+            room: incomingCall.room,
+            autoJoin: true,
+          });
           dismissCall();
         }}
-        onDecline={dismissCall}
+        onDecline={() => {
+          // Tells the caller, rather than only silencing this handset.
+          void api?.endCall(incomingCall.room).catch(() => undefined);
+          dismissCall();
+        }}
       />
     );
   }
@@ -192,6 +176,7 @@ export function App(): React.JSX.Element {
             contactId={screen.contactId}
             contactName={screen.contactName}
             autoJoin={screen.autoJoin}
+            answerRoom={screen.room}
             onLeave={() => setScreen({ name: "chat", contactId: screen.contactId, contactName: screen.contactName })}
           />
         )}

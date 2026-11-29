@@ -3,7 +3,7 @@
 import React from "react";
 
 import { answerCallAction, endCallAction, ringingCallAction, startCallAction } from "@/app/actions/chat-e2ee";
-import type { CallGrant } from "@/lib/chat/calls";
+import type { CallGrant, RingingCall } from "@/lib/chat/calls";
 
 /**
  * Calling, from the tablet's side.
@@ -15,10 +15,8 @@ import type { CallGrant } from "@/lib/chat/calls";
  */
 const RING_POLL_MS = 3000;
 
-export type Ringing = { room: string; from: string; url: string };
-
 export type Calls = {
-  ringing: Ringing | null;
+  ringing: RingingCall | null;
   grant: CallGrant | null;
   busy: boolean;
   error: string | null;
@@ -28,8 +26,8 @@ export type Calls = {
   leave: () => Promise<void>;
 };
 
-export function useCalls(enabled: boolean): Calls {
-  const [ringing, setRinging] = React.useState<Ringing | null>(null);
+export function useCalls(): Calls {
+  const [ringing, setRinging] = React.useState<RingingCall | null>(null);
   const [grant, setGrant] = React.useState<CallGrant | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -39,7 +37,7 @@ export function useCalls(enabled: boolean): Calls {
   const inCall = grant !== null;
 
   React.useEffect(() => {
-    if (!enabled || inCall) {
+    if (inCall) {
       return;
     }
 
@@ -64,7 +62,7 @@ export function useCalls(enabled: boolean): Calls {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [enabled, inCall]);
+  }, [inCall]);
 
   const run = React.useCallback(async (action: () => Promise<void>) => {
     setBusy(true);

@@ -39,11 +39,6 @@ function read(): StoredDeviceKey | null {
   }
 }
 
-/** The stored key, or null when this tablet has not been set up yet. */
-export function readTabletDeviceKey(): StoredDeviceKey | null {
-  return read();
-}
-
 /** The stored key paired with the signed-in user, ready to seal and open. */
 export function tabletIdentity(userId: string): DeviceIdentity | null {
   const stored = read();

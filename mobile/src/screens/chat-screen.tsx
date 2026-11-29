@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { safeBlobMime } from "@/lib/chat/attachment-policy";
 import { decryptAttachment, encryptAttachment, generateContentKey } from "@/lib/crypto/attachment-crypto";
 import { decodeBase64Url, encodeBase64Url } from "@/lib/crypto/e2ee";
 
@@ -40,21 +41,46 @@ export function ChatScreen({
 
   const participants = useMemo(() => [contactId, session.userId], [contactId, session.userId]);
 
+  // Kept across loads so an arriving message costs one small fetch instead of
+  // refetching and re-decrypting the whole thread. Without the cursor, every
+  // incoming message re-opened all of history -- quadratic over a conversation
+  // and all of it X25519 and AEAD work on a phone.
+  const openedRef = useRef<Map<string, DecryptedMessage>>(new Map());
+  const sinceRef = useRef<string | undefined>(undefined);
+  const keysRef = useRef<Map<string, string>>(new Map());
+  const knownUsersRef = useRef<Set<string>>(new Set());
+
   const load = useCallback(async () => {
     try {
-      const keys = await collectSenderKeys(api, participants);
-      const result = await guard(() => api.envelopes(session.deviceKeyId));
+      const unknown = participants.filter((userId) => !knownUsersRef.current.has(userId));
+      if (unknown.length) {
+        const fetched = await collectSenderKeys(api, unknown);
+        for (const [keyId, publicKey] of fetched) {
+          keysRef.current.set(keyId, publicKey);
+        }
+        for (const userId of unknown) {
+          knownUsersRef.current.add(userId);
+        }
+      }
+
+      const result = await guard(() => api.envelopes(session.deviceKeyId, sinceRef.current));
       if (!result) {
         return;
       }
+      sinceRef.current = result.nextSinceId ?? sinceRef.current;
 
-      const opened = result.envelopes
-        .map((record) => openEnvelope(record, session, keys))
-        .filter((message): message is DecryptedMessage => message !== null)
-        .filter((message) => message.senderId === contactId || message.senderId === session.userId)
-        .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+      for (const record of result.envelopes) {
+        const message = openEnvelope(record, session, keysRef.current);
+        if (message) {
+          openedRef.current.set(message.messageId, message);
+        }
+      }
 
-      setMessages(opened);
+      setMessages(
+        [...openedRef.current.values()]
+          .filter((message) => message.senderId === contactId || message.senderId === session.userId)
+          .sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
+      );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Die Nachrichten konnten nicht geladen werden.");
     }
@@ -165,20 +191,9 @@ export function ChatScreen({
 
         // Allow-list before any blob URL: an attacker-chosen mime of text/html
         // plus attacker-chosen bytes would otherwise be script execution
-        // inside the WebView.
-        const renderable = new Set([
-          "image/jpeg",
-          "image/png",
-          "image/webp",
-          "image/gif",
-          "application/pdf",
-          "audio/mpeg",
-          "audio/mp4",
-          "video/mp4",
-        ]);
-        const type = renderable.has(attachment.mime) ? attachment.mime : "application/octet-stream";
-
-        const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+        // inside the WebView. Shared with the tablet so the rule has one
+        // answer rather than one per client.
+        const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: safeBlobMime(attachment.mime) }));
         window.open(url, "_blank");
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
       } catch (error) {
