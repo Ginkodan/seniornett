@@ -6,14 +6,18 @@ import {
   currentChatUserIdAction,
   listDeviceKeysAction,
   listEnvelopesAction,
+  readAttachmentAction,
   sendEncryptedMessageAction,
 } from "@/app/actions/chat-e2ee";
+import { decryptAttachment } from "@/lib/crypto/attachment-crypto";
+import { decodeBase64Url } from "@/lib/crypto/e2ee";
 import {
   collectSenderKeys,
   openEnvelope,
   sealForConversation,
   type DecryptedMessage,
   type DeviceIdentity,
+  type MessagePayload,
 } from "@/lib/chat/envelope-client";
 import { readTabletDeviceKey } from "@/lib/chat/tablet-identity";
 
@@ -32,9 +36,28 @@ import { readTabletDeviceKey } from "@/lib/chat/tablet-identity";
  */
 const POLL_MS = 3000;
 
+export type Attachment = NonNullable<MessagePayload["attachment"]>;
+
+/**
+ * Types that are safe to hand a browser as a blob URL.
+ *
+ * An allow-list rather than whatever the sender claimed: the mime and the
+ * bytes both come from the other end, and "image/svg+xml" or text/html would
+ * be script execution on this origin.
+ */
+const VIEWABLE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"]);
+
+export function isViewable(attachment: Attachment): boolean {
+  return VIEWABLE_TYPES.has(attachment.mime);
+}
+
 export type EncryptedChat = {
   /** Message id to plaintext, for messages this device can read. */
   texts: Map<string, string>;
+  /** Message id to the file sent with it, where there was one. */
+  attachments: Map<string, Attachment>;
+  /** Fetches and decrypts a file, returning an object URL to show it. */
+  openAttachment: (attachment: Attachment) => Promise<string>;
   /** True once the device key is known and the first fetch has completed. */
   ready: boolean;
   /** False when this browser holds no device key, so nothing can be read. */
@@ -47,6 +70,7 @@ export function useEncryptedChat(): EncryptedChat {
   const [enrolled, setEnrolled] = React.useState(true);
   const [ready, setReady] = React.useState(false);
   const [texts, setTexts] = React.useState<Map<string, string>>(() => new Map());
+  const [attachments, setAttachments] = React.useState<Map<string, Attachment>>(() => new Map());
 
   // Mutable across polls: the cursor must not re-request what we already hold,
   // and sender keys are reused rather than refetched for every message.
@@ -138,6 +162,15 @@ export function useEncryptedChat(): EncryptedChat {
             }
             return next;
           });
+          setAttachments((previous) => {
+            const next = new Map(previous);
+            for (const message of opened) {
+              if (message.attachment) {
+                next.set(message.messageId, message.attachment);
+              }
+            }
+            return next;
+          });
         }
       } catch {
         // A failed poll is retried on the next tick. Messages already opened
@@ -180,5 +213,19 @@ export function useEncryptedChat(): EncryptedChat {
     [identity],
   );
 
-  return { texts, ready, enrolled, send };
+  const openAttachment = React.useCallback(async (attachment: Attachment): Promise<string> => {
+    if (!isViewable(attachment)) {
+      throw new Error("Diese Art von Datei kann hier nicht angezeigt werden.");
+    }
+
+    const { base64 } = await readAttachmentAction({ id: attachment.id });
+    const ciphertext = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    const plaintext = decryptAttachment(ciphertext, decodeBase64Url(attachment.key));
+
+    // The type comes from the allow-list, not from the sender, so a file whose
+    // bytes disagree with its claimed type still cannot run as script here.
+    return URL.createObjectURL(new Blob([plaintext as BlobPart], { type: attachment.mime }));
+  }, []);
+
+  return { texts, attachments, openAttachment, ready, enrolled, send };
 }

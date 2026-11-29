@@ -721,6 +721,8 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
               onDraftChange={setPrivateDraft}
               onSend={sendPrivateMessage}
               onStartCall={() => void calls.start(selectedConversation.id)}
+              attachments={encryptedChat.attachments}
+              onOpenAttachment={encryptedChat.openAttachment}
               t={t}
               localeTag={localeTag}
             />

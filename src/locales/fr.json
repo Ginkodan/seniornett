@@ -342,6 +342,12 @@
       "failed": "L'appel n'a pas pu être établi.",
       "muteOn": "Couper le micro",
       "muteOff": "Activer le micro"
+    },
+    "attachment": {
+      "image": "Image",
+      "opening": "Ouverture …",
+      "failed": "Le fichier n'a pas pu être ouvert.",
+      "unsupported": "Ce type de fichier ne peut pas être affiché ici."
     }
   },
   "lotti": {

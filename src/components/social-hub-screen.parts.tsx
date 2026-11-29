@@ -3,6 +3,7 @@
 "use client";
 
 import React from "react";
+import { AttachmentBubble } from "./chat/attachment-bubble";
 import { MessageCircleMore, UsersRound } from "lucide-react";
 
 function formatTime(value, localeTag) {
@@ -142,6 +143,8 @@ export function PrivateConversation({
   onDraftChange,
   onSend,
   onStartCall,
+  attachments,
+  onOpenAttachment,
   t,
   localeTag,
 }) {
@@ -195,7 +198,11 @@ export function PrivateConversation({
 
         {contact.messages.map((message) => (
           <div key={message.id} className={`messaging-bubble ${message.role === "own" ? "own" : "other"}`}>
-            <div className="messaging-bubble-text">{message.text}</div>
+            {attachments?.get(message.id) ? (
+              <AttachmentBubble attachment={attachments.get(message.id)} onOpen={onOpenAttachment} t={t} />
+            ) : (
+              <div className="messaging-bubble-text">{message.text}</div>
+            )}
             <div className="messaging-bubble-time">{formatTime(message.timestamp, localeTag)}</div>
           </div>
         ))}

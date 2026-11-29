@@ -342,6 +342,12 @@
       "failed": "Der Anruf konnte nicht aufgebaut werden.",
       "muteOn": "Mikrofon ausschalten",
       "muteOff": "Mikrofon einschalten"
+    },
+    "attachment": {
+      "image": "Bild",
+      "opening": "Wird geöffnet …",
+      "failed": "Die Datei konnte nicht geöffnet werden.",
+      "unsupported": "Diese Art von Datei kann hier nicht angezeigt werden."
     }
   },
   "lotti": {

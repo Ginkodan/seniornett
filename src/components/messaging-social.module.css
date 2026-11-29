@@ -777,3 +777,23 @@
   flex: 1;
   min-width: 12rem;
 }
+
+/* A picture inside a conversation. Bounded so a large photo cannot push the
+   rest of the thread off the screen. */
+:global(.messaging-attachment) {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+:global(.messaging-attachment) img {
+  max-width: 100%;
+  max-height: 22rem;
+  border-radius: 0.75rem;
+  object-fit: contain;
+}
+
+:global(.messaging-attachment) figcaption {
+  font-size: 0.9em;
+}

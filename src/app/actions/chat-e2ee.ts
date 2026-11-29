@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 
+import { readChatAttachment } from "@/lib/chat/attachments";
 import { answerCall, endCall, ringingCallFor, startCall } from "@/lib/chat/calls";
 import { listDeviceKeys, publishDeviceKey } from "@/lib/chat/device-keys";
 import { listEnvelopesForDevice, sendEncryptedMessage, type OutgoingEnvelope } from "@/lib/chat/encrypted-messages";
@@ -100,4 +101,17 @@ export async function answerCallAction(input: { room: string }) {
 export async function endCallAction(input: { room: string }) {
   const identity = requireIdentityHeaders(await headers());
   await endCall(identity, input.room);
+}
+
+/**
+ * An attachment's ciphertext, for the tablet to decrypt in the browser.
+ *
+ * Base64 because a server action cannot stream bytes. The content key is not
+ * here and never passes through the server: it travels inside the sealed
+ * message, so this is unreadable to anyone who only has what the server holds.
+ */
+export async function readAttachmentAction(input: { id: string; variant?: "blob" | "thumb" }) {
+  const identity = requireIdentityHeaders(await headers());
+  const { bytes } = await readChatAttachment(identity, { id: input.id, variant: input.variant ?? "blob" });
+  return { base64: bytes.toString("base64") };
 }
