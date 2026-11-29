@@ -58,8 +58,9 @@ export function AttachmentBubble({
           alt={attachment.name || t("socialHub.attachment.image")}
           // A picture changes the height of the conversation the moment it
           // paints, so it puts itself back in view rather than pushing itself
-          // out of it.
-          onLoad={(event) => event.currentTarget.scrollIntoView({ block: "nearest" })}
+          // out of it. Aligned to the bottom, because it is the newest thing
+          // in the conversation and "nearest" left it half cut off.
+          onLoad={(event) => event.currentTarget.scrollIntoView({ block: "end" })}
         />
         <figcaption>{attachment.name}</figcaption>
       </figure>
