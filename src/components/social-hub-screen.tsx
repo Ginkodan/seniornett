@@ -262,7 +262,17 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
     if ((activeArea === AREAS.CARE || activeArea === AREAS.FRIENDS) && privateEndRef.current) {
       privateEndRef.current.scrollIntoView({ block: "end" });
     }
-  }, [activeArea, selectedConversation?.id, selectedConversation?.messages?.length]);
+    // The decrypted text and pictures arrive after the message list does, and
+    // they make the bubbles taller without making the list longer. Scrolling
+    // only on the count left the newest message below the fold -- which, in a
+    // conversation, reads as the message not having arrived.
+  }, [
+    activeArea,
+    selectedConversation?.id,
+    selectedConversation?.messages?.length,
+    encryptedChat.texts.size,
+    encryptedChat.attachments.size,
+  ]);
 
   React.useEffect(() => {
     if (activeArea === AREAS.GROUPS && tableEndRef.current) {
