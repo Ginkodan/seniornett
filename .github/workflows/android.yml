@@ -47,7 +47,9 @@ jobs:
           # server image build uses.
           node-version: 22
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -69,7 +71,15 @@ jobs:
           build-root-directory: mobile/android
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Install dependencies
+      # The app compiles shared modules from ../src, and those import
+      # @noble/* . Module resolution starts at the importing file's directory,
+      # which is the repo root, so the root dependencies must be present or
+      # both tsc and vite fail to resolve them -- regardless of mobile/ listing
+      # the same packages.
+      - name: Install root dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install app dependencies
         working-directory: mobile
         run: npm ci --no-audit --no-fund
 
