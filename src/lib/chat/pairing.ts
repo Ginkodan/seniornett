@@ -88,7 +88,6 @@ export async function createPairingInvite(
     token: rawToken,
     payload: encodePairingPayload({
       version: 1,
-      userId: identity.userId,
       publicKey: decodeBase64Url(keyRows[0].public_key),
       token: rawToken,
     }),
@@ -111,10 +110,6 @@ export async function redeemPairingInvite(
   await ensureE2eeSchema();
 
   const payload = decodePairingPayload(input.payload);
-
-  if (payload.userId === identity.userId) {
-    throw new PairingError("self_pairing", "Dieser Code gehoert zu Ihrem eigenen Geraet.");
-  }
 
   const pool = getPool();
   const client = await pool.connect();
@@ -146,8 +141,10 @@ export async function redeemPairingInvite(
     if (token.expired) {
       throw new PairingError("token_expired", "Dieser Code ist abgelaufen.");
     }
-    if (token.owner_user_id !== payload.userId) {
-      throw new PairingError("payload_mismatch", "Dieser Code passt nicht zur Person.");
+    // The token row is the authority on whose code this is; the QR no longer
+    // repeats it.
+    if (token.owner_user_id === identity.userId) {
+      throw new PairingError("self_pairing", "Dieser Code gehoert zu Ihrem eigenen Geraet.");
     }
 
     // The key in the QR must be the key the invite was issued for. Without
@@ -173,7 +170,7 @@ export async function redeemPairingInvite(
       user_id: string;
       display_name: string;
       role: string;
-    }>(`SELECT user_id, display_name, role FROM users WHERE user_id = $1`, [payload.userId]);
+    }>(`SELECT user_id, display_name, role FROM users WHERE user_id = $1`, [token.owner_user_id]);
     const contact = contactRows[0];
     if (!contact) {
       throw new PairingError("unknown_user", "Diese Person wurde nicht gefunden.");

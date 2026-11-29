@@ -58,6 +58,7 @@ export async function enrolDevice(input: {
   const client = await pool.connect();
 
   let newUserId = "";
+  let inviterUserId = "";
   let inviterName = "";
   let language = "de";
 
@@ -94,10 +95,6 @@ export async function enrolDevice(input: {
     if (token.expired) {
       throw new EnrolmentError("token_expired", "Dieser Code ist abgelaufen.");
     }
-    if (token.owner_user_id !== payload.userId) {
-      throw new EnrolmentError("payload_mismatch", "Dieser Code passt nicht zur Person.");
-    }
-
     const { rows: offeredRows } = await client.query<{ public_key: string }>(
       `SELECT public_key FROM user_device_keys WHERE device_key_id = $1`,
       [token.offered_device_key_id],
@@ -113,6 +110,7 @@ export async function enrolDevice(input: {
     if (!inviterRows[0]) {
       throw new EnrolmentError("unknown_user", "Diese Person wurde nicht gefunden.");
     }
+    inviterUserId = token.owner_user_id;
     inviterName = inviterRows[0].display_name;
     language = inviterRows[0].language || "de";
 
@@ -150,14 +148,14 @@ export async function enrolDevice(input: {
     platform: input.platform ?? "android",
   });
 
-  await ensureChatRelationship(newUserId, payload.userId, inviterName);
-  await ensureChatRelationship(payload.userId, newUserId, null);
+  await ensureChatRelationship(newUserId, inviterUserId, inviterName);
+  await ensureChatRelationship(inviterUserId, newUserId, null);
 
   return {
     token: signSession(identity),
     user: { id: newUserId, name: (input.displayName ?? "Neue Person").trim(), language },
     deviceKey,
-    invitedBy: { id: payload.userId, name: inviterName },
+    invitedBy: { id: inviterUserId, name: inviterName },
     safetyNumber: safetyNumber(payload.publicKey, decodeBase64Url(input.publicKey)),
   };
 }

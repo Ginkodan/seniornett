@@ -52,7 +52,6 @@ function renderQrToPixels(text: string): { data: Uint8ClampedArray; width: numbe
 
 const payload = encodePairingPayload({
   version: 1,
-  userId: "user-caregiver-001",
   publicKey: generateDeviceKeyPair().publicKey,
   token: encodeBase64Url(new Uint8Array(16).fill(5)),
 });

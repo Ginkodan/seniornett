@@ -3,9 +3,14 @@ import { decodeBase64Url, encodeBase64Url } from "@/lib/crypto/e2ee";
 /**
  * The text encoded into a pairing QR code.
  *
- *   SN1:<userId>:<devicePublicKeyBase64Url>:<tokenBase64Url>
+ *   SN1:<devicePublicKeyBase64Url>:<tokenBase64Url>
  *
- * About 86 characters for a realistic user id, which fits a version-5 QR at
+ * The user id is deliberately absent. The token row already records its
+ * owner, so carrying the id as well was redundant -- and it broke in
+ * production, where real ids are UUIDs rather than the short demo ones and
+ * the payload grew past the length that keeps a code scannable.
+ *
+ * About 70 characters, which fits a version-4 QR at
  * error-correction level M: 37x37 modules, comfortably scannable from arm's
  * length on a bright tablet screen by someone with poor eyesight. Level M
  * rather than H deliberately, because a screen is not a crumpled sticker and
@@ -34,16 +39,12 @@ export class PairingPayloadError extends Error {
 
 export type PairingPayload = {
   version: 1;
-  userId: string;
   publicKey: Uint8Array;
   /** Single-use invite token, base64url, verified server-side by its hash. */
   token: string;
 };
 
 export function encodePairingPayload(payload: PairingPayload): string {
-  if (!payload.userId || payload.userId.includes(":")) {
-    throw new PairingPayloadError("User id must be non-empty and contain no colon.");
-  }
   if (payload.publicKey.length !== PUBLIC_KEY_BYTES) {
     throw new PairingPayloadError(`Public key must be ${PUBLIC_KEY_BYTES} bytes.`);
   }
@@ -51,7 +52,7 @@ export function encodePairingPayload(payload: PairingPayload): string {
     throw new PairingPayloadError("Token must be non-empty base64url.");
   }
 
-  const encoded = [PREFIX, payload.userId, encodeBase64Url(payload.publicKey), payload.token].join(":");
+  const encoded = [PREFIX, encodeBase64Url(payload.publicKey), payload.token].join(":");
 
   if (encoded.length > MAX_PAIRING_PAYLOAD_LENGTH) {
     throw new PairingPayloadError(
@@ -65,17 +66,14 @@ export function encodePairingPayload(payload: PairingPayload): string {
 export function decodePairingPayload(raw: string): PairingPayload {
   const parts = raw.trim().split(":");
 
-  if (parts.length !== 4) {
+  if (parts.length !== 3) {
     throw new PairingPayloadError("Pairing code is not in the expected format.");
   }
 
-  const [prefix, userId, publicKeyRaw, token] = parts;
+  const [prefix, publicKeyRaw, token] = parts;
 
   if (prefix !== PREFIX) {
     throw new PairingPayloadError(`Unsupported pairing code version: ${prefix}`);
-  }
-  if (!userId) {
-    throw new PairingPayloadError("Pairing code is missing the user id.");
   }
   if (!BASE64URL.test(publicKeyRaw)) {
     throw new PairingPayloadError("Pairing code contains a malformed public key.");
@@ -89,5 +87,5 @@ export function decodePairingPayload(raw: string): PairingPayload {
     throw new PairingPayloadError("Pairing code contains a public key of the wrong length.");
   }
 
-  return { version: 1, userId, publicKey, token };
+  return { version: 1, publicKey, token };
 }

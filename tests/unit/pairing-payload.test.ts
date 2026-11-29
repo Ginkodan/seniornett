@@ -13,7 +13,6 @@ const device = generateDeviceKeyPair();
 
 const payload: PairingPayload = {
   version: 1,
-  userId: "user-caregiver-001",
   publicKey: device.publicKey,
   token: encodeBase64Url(new Uint8Array(16).fill(9)),
 };
@@ -22,7 +21,6 @@ describe("pairing payload", () => {
   test("round-trips through the QR text", () => {
     const decoded = decodePairingPayload(encodePairingPayload(payload));
 
-    expect(decoded.userId).toBe(payload.userId);
     expect(decoded.token).toBe(payload.token);
     expect(decoded.publicKey).toEqual(payload.publicKey);
   });
@@ -34,17 +32,18 @@ describe("pairing payload", () => {
     expect(encodePairingPayload(payload).length).toBeLessThanOrEqual(MAX_PAIRING_PAYLOAD_LENGTH);
   });
 
-  test("refuses to encode an oversized user id rather than emit an unscannable code", () => {
-    expect(() => encodePairingPayload({ ...payload, userId: "u".repeat(80) })).toThrow(PairingPayloadError);
+  test("refuses to encode an oversized token rather than emit an unscannable code", () => {
+    // Production ids are UUIDs, which is how the previous format -- which also
+    // carried the user id -- grew past this limit and broke pairing entirely.
+    expect(() => encodePairingPayload({ ...payload, token: "t".repeat(120) })).toThrow(PairingPayloadError);
   });
 
   test.each([
-    ["a different version prefix", "SN2:user-a:AAAA:BBBB"],
-    ["too few fields", "SN1:user-a:AAAA"],
-    ["too many fields", "SN1:user-a:AAAA:BBBB:CCCC"],
-    ["an empty user id", "SN1::AAAA:BBBB"],
-    ["a non-base64url key", "SN1:user-a:not valid!:BBBB"],
-    ["an empty token", "SN1:user-a:AAAA:"],
+    ["a different version prefix", "SN2:AAAA:BBBB"],
+    ["too few fields", "SN1:AAAA"],
+    ["too many fields", "SN1:AAAA:BBBB:CCCC"],
+    ["a non-base64url key", "SN1:not valid!:BBBB"],
+    ["an empty token", "SN1:AAAA:"],
   ])("rejects %s", (_label, raw) => {
     expect(() => decodePairingPayload(raw)).toThrow(PairingPayloadError);
   });
@@ -52,6 +51,6 @@ describe("pairing payload", () => {
   test("rejects a key of the wrong length", () => {
     const short = encodeBase64Url(new Uint8Array(16).fill(1));
 
-    expect(() => decodePairingPayload(`SN1:user-a:${short}:BBBB`)).toThrow(PairingPayloadError);
+    expect(() => decodePairingPayload(`SN1:${short}:BBBB`)).toThrow(PairingPayloadError);
   });
 });

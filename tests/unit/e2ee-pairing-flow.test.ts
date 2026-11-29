@@ -87,7 +87,6 @@ function rowsFor(sql: string): unknown[] {
 function payloadFor(publicKey: Uint8Array = inviter.publicKey): string {
   return encodePairingPayload({
     version: 1,
-    userId: INVITER_USER,
     publicKey,
     token: encodeBase64Url(new Uint8Array(16).fill(3)),
   });
@@ -146,6 +145,8 @@ describe("redeeming a pairing code", () => {
   });
 
   test("scanning your own code is refused", async () => {
+    // Decided from the token's owner now that the QR no longer repeats the
+    // user id -- the row is the authority on whose code it is.
     const { redeemPairingInvite } = await import("@/lib/chat/pairing");
 
     await expect(
