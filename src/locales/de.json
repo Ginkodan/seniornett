@@ -278,7 +278,9 @@
       "aria": "Privates Gespräch",
       "label": "Nachricht schreiben",
       "placeholder": "Nachricht eingeben",
-      "noMessages": "Die Unterhaltung beginnt hier."
+      "noMessages": "Die Unterhaltung beginnt hier.",
+      "unreadable": "Diese Nachricht wurde für ein anderes Gerät verschlüsselt und kann hier nicht gelesen werden.",
+      "notEnrolled": "Dieses Tablet ist noch nicht für verschlüsselte Nachrichten eingerichtet. Erstellen Sie unter «Kontakt hinzufügen» einen Code."
     },
     "tables": {
       "aria": "Gespräch in der Gruppe",

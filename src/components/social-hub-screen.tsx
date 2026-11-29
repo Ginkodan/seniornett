@@ -7,12 +7,12 @@ import { HeartHandshake, LoaderCircle, UsersRound, UserRoundCheck, Wine } from "
 import {
   connectSocialHubTablePersonAction,
   getSocialHubBootstrap,
-  sendSocialHubPrivateMessageAction,
   sendSocialHubTableMessageAction,
   selectSocialHubGroupTopicAction,
   setSocialHubTopicAction,
 } from "@/app/actions/social-hub";
 import { useAppState } from "./app-provider";
+import { useEncryptedChat } from "./chat/use-encrypted-chat";
 import { SeniorNetPage } from "./ui";
 import {
   ContactButton,
@@ -78,6 +78,7 @@ function getInitialArea(value) {
 
 export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
   const { t, localeTag } = useAppState();
+  const encryptedChat = useEncryptedChat();
   const refreshTimerRef = React.useRef(null);
   const privateEndRef = React.useRef(null);
   const tableEndRef = React.useRef(null);
@@ -346,6 +347,27 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
     }
   }
 
+  // 1:1 messages are end-to-end encrypted: the server holds only ciphertext,
+  // so their text is produced here in the browser and merged onto the
+  // conversation the bootstrap returned.
+  const conversationForDisplay = React.useMemo(() => {
+    if (!selectedConversation) {
+      return selectedConversation;
+    }
+
+    return {
+      ...selectedConversation,
+      messages: (selectedConversation.messages || []).map((message) =>
+        message.text
+          ? message
+          : {
+              ...message,
+              text: encryptedChat.texts.get(message.id) ?? (encryptedChat.ready ? t("socialHub.private.unreadable") : ""),
+            },
+      ),
+    };
+  }, [selectedConversation, encryptedChat.texts, encryptedChat.ready, t]);
+
   async function sendPrivateMessage() {
     const text = privateDraft.trim();
 
@@ -357,11 +379,11 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
     setError("");
 
     try {
-      await sendSocialHubPrivateMessageAction(selectedConversation.id, text);
+      await encryptedChat.send(selectedConversation.id, text);
       setPrivateDraft("");
       await loadBootstrap(false);
     } catch {
-      setError(t("socialHub.errors.sendPrivate"));
+      setError(encryptedChat.enrolled ? t("socialHub.errors.sendPrivate") : t("socialHub.private.notEnrolled"));
     } finally {
       setSendingPrivate(false);
     }
@@ -650,7 +672,7 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
             />
           ) : (
             <PrivateConversation
-              contact={selectedConversation}
+              contact={conversationForDisplay}
               area={activeArea}
               draft={privateDraft}
               error={error}

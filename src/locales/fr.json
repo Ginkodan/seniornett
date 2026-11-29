@@ -278,7 +278,9 @@
       "aria": "Discussion privée",
       "label": "Écrire un message",
       "placeholder": "Saisir un message",
-      "noMessages": "La conversation commence ici."
+      "noMessages": "La conversation commence ici.",
+      "unreadable": "Ce message a été chiffré pour un autre appareil et ne peut pas être lu ici.",
+      "notEnrolled": "Cette tablette n'est pas encore configurée pour les messages chiffrés. Créez un code sous « Ajouter un contact »."
     },
     "tables": {
       "aria": "Conversation de groupe",

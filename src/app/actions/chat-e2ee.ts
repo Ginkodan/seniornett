@@ -2,17 +2,19 @@
 
 import { headers } from "next/headers";
 
-import { publishDeviceKey } from "@/lib/chat/device-keys";
+import { listDeviceKeys, publishDeviceKey } from "@/lib/chat/device-keys";
+import { listEnvelopesForDevice, sendEncryptedMessage, type OutgoingEnvelope } from "@/lib/chat/encrypted-messages";
 import { createPairingInvite, getPairingStatus, type PairingPurpose } from "@/lib/chat/pairing";
 import { requireIdentityHeaders } from "@/lib/request-auth";
 
 /**
- * The tablet's half of pairing.
+ * The tablet's half of encrypted chat.
  *
  * On-VPN tablets authenticate by nginx-injected identity headers rather than a
  * bearer token, so they cannot use /api/ext/*. These actions are the second
- * transport onto the same functions: one authorisation implementation, two
- * ways in.
+ * transport onto the same functions the phone calls over that API: one
+ * authorisation implementation, two ways in. Nothing here can see plaintext --
+ * the sealing and opening happen in the browser.
  */
 
 export async function publishTabletDeviceKeyAction(input: { publicKey: string; label?: string }) {
@@ -32,4 +34,42 @@ export async function createPairingInviteAction(input: { deviceKeyId: string; pu
 export async function getPairingStatusAction(input: { token: string }) {
   const identity = requireIdentityHeaders(await headers());
   return getPairingStatus(identity, input.token);
+}
+
+/**
+ * A contact's active device keys, so the browser can address an envelope to
+ * every device they read on. Authorisation is enforced inside listDeviceKeys,
+ * which refuses anyone who is not an approved contact -- without that this
+ * would be a user directory.
+ */
+export async function listDeviceKeysAction(input: { userId: string }) {
+  const identity = requireIdentityHeaders(await headers());
+  return { deviceKeys: await listDeviceKeys(identity, input.userId) };
+}
+
+export async function sendEncryptedMessageAction(input: {
+  to: string;
+  senderDeviceKeyId: string;
+  envelopes: OutgoingEnvelope[];
+  attachmentIds?: string[];
+}) {
+  const identity = requireIdentityHeaders(await headers());
+  return sendEncryptedMessage(identity, input);
+}
+
+export async function listEnvelopesAction(input: { deviceKeyId: string; sinceId?: string; limit?: number }) {
+  const identity = requireIdentityHeaders(await headers());
+  return listEnvelopesForDevice(identity, input);
+}
+
+/**
+ * Who the browser is, according to the identity headers nginx injected.
+ *
+ * The browser needs its own user id to build the AAD that binds a message to
+ * its sender and recipient. Taken from the request rather than from
+ * /api/identity so that chat does not depend on a separate service being up.
+ */
+export async function currentChatUserIdAction(): Promise<{ userId: string }> {
+  const identity = requireIdentityHeaders(await headers());
+  return { userId: identity.userId };
 }

@@ -4,14 +4,22 @@ import { useEffect, useRef, useState } from "react";
 /**
  * Camera-based QR scanner.
  *
- * Uses the platform BarcodeDetector where it exists (Chromium and Android
- * WebView 83+, which is essentially free) and falls back to jsQR otherwise.
+ * Uses the platform BarcodeDetector when it actually works, and jsQR when it
+ * does not. Both, not either: on Android the detector is present and reports
+ * qr_code among its supported formats while silently returning no results,
+ * because the barcode module ships separately and is absent until Play
+ * Services downloads it. Trusting its existence left the camera running
+ * against a code it would never read, with nothing on screen to say so.
  *
  * getUserMedia needs a secure context. The app's own origin is
  * https://localhost, so that holds in the APK; it does not hold if someone
  * serves the dev build over plain http to a LAN address, and that failure
  * must read as a sentence rather than a spinner that never resolves.
  */
+// Fast enough to feel instant to someone pointing a phone, slow enough that
+// the decode does not run flat out against every camera frame.
+const SCAN_INTERVAL_MS = 120;
+
 type BarcodeDetectorLike = {
   detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]>;
 };
@@ -62,37 +70,51 @@ export function QrScanner({
         .BarcodeDetector;
       const detector = DetectorCtor ? new DetectorCtor({ formats: ["qr_code"] }) : null;
 
+      const readFrame = async (): Promise<string | null> => {
+        if (detector) {
+          try {
+            const found = await detector.detect(video);
+            if (found[0]?.rawValue) {
+              return found[0].rawValue;
+            }
+          } catch {
+            // A detector that errors is treated the same as one that finds
+            // nothing: fall through to jsQR rather than stall on it.
+          }
+        }
+
+        if (!context) {
+          return null;
+        }
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const image = context.getImageData(0, 0, canvas.width, canvas.height);
+        return jsQR(image.data, image.width, image.height)?.data ?? null;
+      };
+
       const scan = async (): Promise<void> => {
-        if (stopped || !video.videoWidth) {
-          frame = requestAnimationFrame(() => void scan());
+        if (stopped) {
           return;
         }
 
-        try {
-          if (detector) {
-            const found = await detector.detect(video);
-            if (found[0]?.rawValue) {
+        if (video.videoWidth) {
+          try {
+            const value = await readFrame();
+            if (value) {
               stopped = true;
-              onResult(found[0].rawValue);
+              onResult(value);
               return;
             }
-          } else if (context) {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            context.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const image = context.getImageData(0, 0, canvas.width, canvas.height);
-            const found = jsQR(image.data, image.width, image.height);
-            if (found?.data) {
-              stopped = true;
-              onResult(found.data);
-              return;
-            }
+          } catch {
+            // A single bad frame is not worth surfacing; keep scanning.
           }
-        } catch {
-          // A single bad frame is not worth surfacing; keep scanning.
         }
 
-        frame = requestAnimationFrame(() => void scan());
+        // Paced rather than tied to the frame rate: decoding every frame of a
+        // camera feed is wasted work on a phone that is being held still, and
+        // a person cannot perceive the difference.
+        frame = window.setTimeout(() => void scan(), SCAN_INTERVAL_MS);
       };
 
       void scan();
@@ -102,7 +124,7 @@ export function QrScanner({
 
     return () => {
       stopped = true;
-      cancelAnimationFrame(frame);
+      clearTimeout(frame);
       for (const track of stream?.getTracks() ?? []) {
         track.stop();
       }

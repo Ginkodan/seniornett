@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { encodeBase64Url, generateDeviceKeyPair } from "@/lib/crypto/e2ee";
+import { ensureTabletDeviceKey } from "@/lib/chat/tablet-identity";
 
 type InviteAction = (input: {
   deviceKeyId: string;
@@ -15,8 +15,6 @@ type PublishAction = (input: { publicKey: string; label?: string }) => Promise<{
 
 type StatusAction = (input: { token: string }) => Promise<{ state: "pending" | "used" | "expired" }>;
 
-const STORAGE_KEY = "seniornett.device-key.v1";
-
 /**
  * Shows the code someone else scans.
  *
@@ -26,10 +24,8 @@ const STORAGE_KEY = "seniornett.device-key.v1";
  * splitting them across routes would be a distinction only the system cares
  * about.
  *
- * The tablet's private key lives in localStorage. That is a real limitation,
- * stated plainly: anything able to run script on this origin could read it.
- * The app ships no CSP today, and adding one is the single highest-value
- * hardening left for the browser side.
+ * The device key this screen publishes is the same one the chat decrypts
+ * with; see src/lib/chat/tablet-identity.ts, which owns it.
  */
 export function PairingCodeScreen({
   createInviteAction,
@@ -46,25 +42,10 @@ export function PairingCodeScreen({
   const [scanned, setScanned] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const ensureDeviceKey = useCallback(async (): Promise<string> => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored) as { deviceKeyId: string };
-      return parsed.deviceKeyId;
-    }
-
-    const pair = generateDeviceKeyPair();
-    const published = await publishDeviceKeyAction({ publicKey: encodeBase64Url(pair.publicKey), label: "Tablet" });
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        deviceKeyId: published.deviceKeyId,
-        publicKey: encodeBase64Url(pair.publicKey),
-        privateKey: encodeBase64Url(pair.privateKey),
-      }),
-    );
-    return published.deviceKeyId;
-  }, [publishDeviceKeyAction]);
+  const ensureDeviceKey = useCallback(
+    async (): Promise<string> => (await ensureTabletDeviceKey(publishDeviceKeyAction)).deviceKeyId,
+    [publishDeviceKeyAction],
+  );
 
   const start = useCallback(
     async (next: "contact" | "enrolment") => {
