@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { createApiClient, resolveApiBase, SessionExpiredError } from "@mobile/lib/api-client";
 import { createLocalSessionStore, type StoredSession } from "@mobile/lib/session";
+import { CallScreen } from "@mobile/screens/call-screen";
 import { CapabilitiesScreen } from "@mobile/screens/capabilities-screen";
 import { ChatScreen } from "@mobile/screens/chat-screen";
 import { ContactsScreen } from "@mobile/screens/contacts-screen";
@@ -12,6 +13,7 @@ import { PairScreen } from "@mobile/screens/pair-screen";
 export type Screen =
   | { name: "contacts" }
   | { name: "chat"; contactId: string; contactName: string }
+  | { name: "call"; contactId: string; contactName: string }
   | { name: "pair" }
   | { name: "capabilities" };
 
@@ -103,7 +105,11 @@ export function App(): React.JSX.Element {
               Zurück
             </button>
             <h1 className="sn-mobile-title">
-              {screen.name === "chat" ? screen.contactName : screen.name === "pair" ? "Kontakt hinzufügen" : "Gerät"}
+              {screen.name === "chat" || screen.name === "call"
+                ? screen.contactName
+                : screen.name === "pair"
+                  ? "Kontakt hinzufügen"
+                  : "Gerät"}
             </h1>
           </>
         )}
@@ -122,7 +128,22 @@ export function App(): React.JSX.Element {
         )}
 
         {screen.name === "chat" && (
-          <ChatScreen api={api} guard={guard} session={session} contactId={screen.contactId} />
+          <ChatScreen
+            api={api}
+            guard={guard}
+            session={session}
+            contactId={screen.contactId}
+            onCall={() => setScreen({ name: "call", contactId: screen.contactId, contactName: screen.contactName })}
+          />
+        )}
+
+        {screen.name === "call" && (
+          <CallScreen
+            api={api}
+            contactId={screen.contactId}
+            contactName={screen.contactName}
+            onLeave={() => setScreen({ name: "chat", contactId: screen.contactId, contactName: screen.contactName })}
+          />
         )}
 
         {screen.name === "pair" && <PairScreen api={api} guard={guard} session={session} onDone={back} />}

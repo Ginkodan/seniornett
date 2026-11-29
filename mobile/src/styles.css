@@ -150,3 +150,23 @@ body {
 .sn-mobile-note {
   color: var(--ink-2);
 }
+
+/* Video call. The remote picture is the point of the screen, so it gets the
+   space; the self-view is a small inset confirming the camera works. */
+.sn-mobile-call-remote {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #000;
+  border-radius: var(--radius, 0.75rem);
+}
+
+.sn-mobile-call-local {
+  width: 8rem;
+  aspect-ratio: 3 / 4;
+  background: #000;
+  border-radius: var(--radius, 0.75rem);
+  border: var(--border, 2px) solid var(--card-edge);
+  align-self: flex-end;
+  margin-top: -5rem;
+  margin-right: 0.75rem;
+}

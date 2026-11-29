@@ -18,12 +18,33 @@ import type { StoredSession } from "@mobile/lib/session";
  * whatever arrives.
  */
 
+/**
+ * What is actually sealed. Versioned JSON rather than a bare string, so
+ * attachments, and later read receipts or reactions, ride along without a
+ * schema change and without the server learning anything new.
+ */
+export type MessagePayload = {
+  v: 1;
+  kind: "text" | "attachment";
+  text?: string;
+  sentAt: string;
+  attachment?: {
+    id: string;
+    /** base64url content key; never leaves the sealed envelope. */
+    key: string;
+    mime: string;
+    name: string;
+    size: number;
+  };
+};
+
 export type DecryptedMessage = {
   messageId: string;
   senderId: string;
   text: string;
   timestamp: string;
   own: boolean;
+  attachment?: MessagePayload["attachment"];
 };
 
 export function createDeviceIdentity(): { publicKey: string; privateKey: string; deviceKeyId: string } {
@@ -45,14 +66,14 @@ export async function sealForConversation(args: {
   api: ApiClient;
   session: StoredSession;
   recipientUserId: string;
-  text: string;
+  payload: MessagePayload;
 }): Promise<{ deviceKeyId: string; recipientUserId: string; envelope: SealedEnvelope }[]> {
   const [theirs, mine] = await Promise.all([
     args.api.listDeviceKeys(args.recipientUserId),
     args.api.listDeviceKeys(args.session.userId),
   ]);
 
-  const plaintext = new TextEncoder().encode(args.text);
+  const plaintext = new TextEncoder().encode(JSON.stringify(args.payload));
   const senderPrivateKey = decodeBase64Url(args.session.privateKey);
   const senderPublicKey = decodeBase64Url(args.session.publicKey);
 
@@ -106,12 +127,28 @@ export function openEnvelope(
       }),
     });
 
+    const decoded = new TextDecoder().decode(plaintext);
+
+    // Tolerate the pre-payload form: a message that is just a string still
+    // renders rather than disappearing.
+    let payload: MessagePayload;
+    try {
+      const parsed: unknown = JSON.parse(decoded);
+      payload =
+        parsed && typeof parsed === "object" && (parsed as MessagePayload).v === 1
+          ? (parsed as MessagePayload)
+          : { v: 1, kind: "text", text: decoded, sentAt: record.timestamp };
+    } catch {
+      payload = { v: 1, kind: "text", text: decoded, sentAt: record.timestamp };
+    }
+
     return {
       messageId: record.messageId,
       senderId: record.senderId,
-      text: new TextDecoder().decode(plaintext),
+      text: payload.text ?? "",
       timestamp: record.timestamp,
       own: record.senderId === session.userId,
+      attachment: payload.attachment,
     };
   } catch {
     return null;

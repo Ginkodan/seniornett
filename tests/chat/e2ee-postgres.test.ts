@@ -2,9 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { ensureChatRelationship } from "@/lib/chat-core";
 import { publishDeviceKey } from "@/lib/chat/device-keys";
+import { readChatAttachment, storeChatAttachment } from "@/lib/chat/attachments";
 import { ensureE2eeSchema } from "@/lib/chat/e2ee-schema";
 import { sendEncryptedMessage, listEnvelopesForDevice } from "@/lib/chat/encrypted-messages";
 import { createPairingInvite, redeemPairingInvite } from "@/lib/chat/pairing";
+import { decryptAttachment, encryptAttachment, generateContentKey } from "@/lib/crypto/attachment-crypto";
 import {
   deviceKeyId,
   encodeBase64Url,
@@ -200,6 +202,33 @@ describeDb("e2ee chat against postgres", () => {
         ],
       }),
     ).rejects.toMatchObject({ code: "stale_device_keys" });
+  });
+
+  test("an attachment is stored as ciphertext and still opens for the recipient", async () => {
+    const marker = `Kontoauszug-${MARKER}`;
+    const plaintext = new TextEncoder().encode(marker);
+    const contentKey = generateContentKey();
+    const frame = encryptAttachment(plaintext, contentKey);
+
+    const stored = await storeChatAttachment(aliceIdentity, { blob: frame });
+    expect(stored.byteSize).toBe(frame.byteLength);
+
+    // What is at rest in object storage must not contain the plaintext.
+    const atRest = await readChatAttachment(aliceIdentity, { id: stored.id, variant: "blob" });
+    expect(Buffer.from(atRest.bytes).includes(Buffer.from(marker))).toBe(false);
+
+    // And it still decrypts back to exactly the original bytes.
+    expect(decryptAttachment(new Uint8Array(atRest.bytes), contentKey)).toEqual(plaintext);
+  });
+
+  test("an outsider cannot fetch an attachment they were never sent", async () => {
+    const stored = await storeChatAttachment(aliceIdentity, {
+      blob: encryptAttachment(new TextEncoder().encode("privat"), generateContentKey()),
+    });
+
+    await expect(
+      readChatAttachment({ userId: "user-neighbor-002", language: "de" }, { id: stored.id, variant: "blob" }),
+    ).rejects.toMatchObject({ code: "not_found" });
   });
 
   test("an unrelated person's device cannot be added as a recipient", async () => {

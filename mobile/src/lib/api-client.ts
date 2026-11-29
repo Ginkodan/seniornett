@@ -134,6 +134,43 @@ export function createApiClient(baseUrl: string, token: string, fetchImpl: typeo
           (sinceId ? `&sinceId=${encodeURIComponent(sinceId)}` : ""),
       ),
 
+    /** Uploads an already-encrypted SNA1 frame; the server sees opaque bytes. */
+    uploadAttachment: async (blob: Uint8Array, thumb?: Uint8Array) => {
+      const form = new FormData();
+      form.append("blob", new Blob([blob as BlobPart], { type: "application/octet-stream" }), "blob.bin");
+      if (thumb?.byteLength) {
+        form.append("thumb", new Blob([thumb as BlobPart], { type: "application/octet-stream" }), "thumb.bin");
+      }
+
+      const response = await fetchImpl(joinUrl(baseUrl, "/api/ext/attachments"), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      if (response.status === 401) {
+        throw new SessionExpiredError();
+      }
+      const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!response.ok) {
+        throw new ApiRequestError(response.status, payload);
+      }
+      return payload as { id: string; byteSize: number };
+    },
+
+    downloadAttachment: async (id: string, variant: "blob" | "thumb" = "blob") => {
+      const response = await fetchImpl(
+        joinUrl(baseUrl, `/api/ext/attachments/${encodeURIComponent(id)}?variant=${variant}`),
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (response.status === 401) {
+        throw new SessionExpiredError();
+      }
+      if (!response.ok) {
+        throw new ApiRequestError(response.status, {});
+      }
+      return new Uint8Array(await response.arrayBuffer());
+    },
+
     callToken: (withUserId: string) =>
       call<{ token: string; url: string; room: string }>("/api/ext/calls/token", "POST", { with: withUserId }),
   };
