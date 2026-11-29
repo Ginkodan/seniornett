@@ -15,7 +15,7 @@ import { PairScreen } from "@mobile/screens/pair-screen";
 export type Screen =
   | { name: "contacts" }
   | { name: "chat"; contactId: string; contactName: string }
-  | { name: "call"; contactId: string; contactName: string }
+  | { name: "call"; contactId: string; contactName: string; autoJoin?: boolean }
   | { name: "pair" }
   | { name: "capabilities" };
 
@@ -134,7 +134,7 @@ export function App(): React.JSX.Element {
       <IncomingCallScreen
         callerName={callerName || "Unbekannt"}
         onAccept={() => {
-          setScreen({ name: "call", contactId: incomingCall.from, contactName: callerName || "Anruf" });
+          setScreen({ name: "call", contactId: incomingCall.from, contactName: callerName || "Anruf", autoJoin: true });
           dismissCall();
         }}
         onDecline={dismissCall}
@@ -191,6 +191,7 @@ export function App(): React.JSX.Element {
             api={api}
             contactId={screen.contactId}
             contactName={screen.contactName}
+            autoJoin={screen.autoJoin}
             onLeave={() => setScreen({ name: "chat", contactId: screen.contactId, contactName: screen.contactName })}
           />
         )}

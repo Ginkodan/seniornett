@@ -17,11 +17,14 @@ export function CallScreen({
   api,
   contactId,
   contactName,
+  autoJoin = false,
   onLeave,
 }: {
   api: ApiClient;
   contactId: string;
   contactName: string;
+  /** True when arriving from an answered call, so it connects on its own. */
+  autoJoin?: boolean;
   onLeave: () => void;
 }): React.JSX.Element {
   const [state, setState] = useState<CallState>("idle");
@@ -39,6 +42,18 @@ export function CallScreen({
   }, []);
 
   useEffect(() => () => void roomRef.current?.disconnect(), []);
+
+  // Answering is the person saying yes. Asking them to press a second button
+  // to actually connect would leave the caller listening to silence while the
+  // callee looks at a screen that appears to be waiting for them.
+  useEffect(() => {
+    if (autoJoin) {
+      void start();
+    }
+    // start is intentionally omitted: it changes identity on every render of
+    // its dependencies, and rejoining an active call would drop it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoJoin]);
 
   const start = useCallback(async () => {
     setState("connecting");
