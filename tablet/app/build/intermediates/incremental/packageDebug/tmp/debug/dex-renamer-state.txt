@@ -1,0 +1,7 @@
+#Mon Nov 30 06:17:51 CET 2026
+base.0=/Users/speedy/Projects/seniornett/tablet/app/build/intermediates/dex/debug/mergeProjectDexDebug/0/classes.dex
+base.1=/Users/speedy/Projects/seniornett/tablet/app/build/intermediates/dex/debug/mergeProjectDexDebug/4/classes.dex
+path.0=0/classes.dex
+path.1=4/classes.dex
+renamed.0=classes.dex
+renamed.1=classes2.dex

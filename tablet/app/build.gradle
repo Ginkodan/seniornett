@@ -1,0 +1,63 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace "ch.seniornett.kiosk"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "ch.seniornett.kiosk"
+        manifestPlaceholders = [testOnly: "false"]
+        // 30 is the honest floor for the policy set: setLockTaskFeatures is
+        // 28, and setUserControlDisabledPackages plus the lock-task feature
+        // that stops a guest app launching anything else are both 30.
+        minSdk 30
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            // Supplied by CI from the git-crypt'd keystore. A debug-signed APK
+            // can never be replaced in place by a release-signed one, and
+            // uninstalling a device owner means a factory reset -- so the very
+            // first APK that reaches a tablet has to be signed with this key.
+            def store = System.getenv("KIOSK_KEYSTORE")
+            if (store) {
+                storeFile file(store)
+                storePassword System.getenv("KIOSK_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KIOSK_KEY_ALIAS")
+                keyPassword System.getenv("KIOSK_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Marks the debug APK test-only, which is the one thing that lets
+            // `dpm remove-active-admin` take device ownership back off a
+            // development tablet. Without it a single provisioning run leaves
+            // the emulator permanently locked and only a wipe recovers it.
+            // Release builds must never carry this: it would make the fleet's
+            // lockdown removable over adb.
+            manifestPlaceholders = [testOnly: "true"]
+        }
+        release {
+            minifyEnabled false
+            if (System.getenv("KIOSK_KEYSTORE")) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+// No dependencies on purpose. The whole app is a WebView, a receiver and a
+// policy call; appcompat pulled in a Kotlin stdlib tree for one base class,
+// and an appliance is better off with nothing to keep in step.
+dependencies {
+}

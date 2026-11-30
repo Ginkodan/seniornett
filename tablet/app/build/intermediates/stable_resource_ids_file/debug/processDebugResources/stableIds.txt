@@ -1,0 +1,10 @@
+ch.seniornett.kiosk:xml/network_security_config = 0x7f060001
+ch.seniornett.kiosk:xml/device_admin = 0x7f060000
+ch.seniornett.kiosk:style/Theme.Kiosk = 0x7f050000
+ch.seniornett.kiosk:string/connecting = 0x7f040001
+ch.seniornett.kiosk:string/app_name = 0x7f040000
+ch.seniornett.kiosk:id/rail = 0x7f010000
+ch.seniornett.kiosk:layout/activity_kiosk = 0x7f020000
+ch.seniornett.kiosk:id/status = 0x7f010001
+ch.seniornett.kiosk:id/web = 0x7f010002
+ch.seniornett.kiosk:raw/seniornett_ca = 0x7f030000
