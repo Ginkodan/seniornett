@@ -27,6 +27,8 @@ Prio 2
   Speicher nie planmässig leeren — beides zerstört die Chat-Identität des Tablets
 - Gruppenchat (Stammtisch) ist weiterhin unverschlüsselt — Lock-Symbol darf das nicht verwischen
 - iOS
+- Der Kiosk ist nur gegen einen Emulator geprüft. Auf echter Hardware stehen
+  die Geräteverwaltung, das Fern-Update und eBanking noch aus (Phase 3)
 
 ### Track
 
