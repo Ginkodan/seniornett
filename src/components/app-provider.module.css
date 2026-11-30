@@ -1,3 +1,16 @@
+/*
+ * The .sn-* and .btn families below are also defined in
+ * ui/seniornett.module.css, at the same specificity and with different
+ * values. That file is emitted later in the bundle, so on every property
+ * both of them set, it wins and this copy does nothing.
+ *
+ * Edit shared primitives in ui/seniornett.module.css, not here. Editing them
+ * here looks like it should work.
+ *
+ * Properties only this file sets are still live -- .app-header's min-height,
+ * for one -- so this file cannot simply be deleted. Deduplicating is its own
+ * job; this note exists so the next person does not lose an afternoon first.
+ */
 .scope { display: contents; }
 
 /* Generic app page */

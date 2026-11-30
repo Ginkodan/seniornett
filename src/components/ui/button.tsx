@@ -28,8 +28,13 @@ export function Button({
   const isSelected = variant === "selected";
   const pressedState = props["aria-pressed"] ?? (isSelected ? true : undefined);
 
+  // props spreads first so it cannot overwrite what this component decides.
+  // The type already forbids `className`, but 20 screen components are
+  // @ts-nocheck, so the type stops nobody -- and a passed className used to
+  // replace the whole button styling rather than add to it, which is how the
+  // search button on /sbb came to render as unstyled chrome.
   return (
-    <button type={type} className={classes} aria-pressed={pressedState} {...props}>
+    <button {...props} type={type} className={classes} aria-pressed={pressedState}>
       {icon ? <span className="sn-button-icon" aria-hidden="true">{icon}</span> : null}
       <span className="sn-button-text">{children}</span>
       {isSelected ? <span className="sn-selected-label">{selectedLabel}</span> : null}

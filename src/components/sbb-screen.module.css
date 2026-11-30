@@ -160,19 +160,17 @@
   max-width: 42rem;
 }
 
-/* Search Button */
-.scope:global(.sbb-search-button), .scope :global(.sbb-search-button) {
-  font-size: var(--fs-lg);
-  padding: 1rem;
-  min-height: 3.5rem;
-  width: 100%;
-  justify-content: center;
-}
-
-/* Error Box */
+/* Error Box
+ *
+ * These used var(--error), which is defined nowhere in the repo. An undefined
+ * custom property makes the whole declaration invalid, so the error box below
+ * was rendering with no border at all and with inherited text colour -- an
+ * error that did not look like one. --accent is the design system's danger
+ * colour (see .sn-button-danger and .sn-status-error); --accent-ink is its
+ * darker variant, used here for text contrast. */
 .scope:global(.sbb-error), .scope :global(.sbb-error) {
   font-size: var(--fs-sm);
-  color: var(--error);
+  color: var(--accent-ink);
   margin-top: 0.25rem;
   display: block;
 }
@@ -182,10 +180,10 @@
   align-items: center;
   gap: 1rem;
   padding: 1rem;
-  background: var(--error-light, rgba(220, 38, 38, 0.1));
-  border: 2px solid var(--error);
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--card));
+  border: 2px solid var(--accent);
   border-radius: 0.375rem;
-  color: var(--error);
+  color: var(--accent-ink);
   font-size: var(--fs-base);
   font-weight: 600;
 }

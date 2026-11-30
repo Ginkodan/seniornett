@@ -8,6 +8,9 @@ import {
   REVIEW_ROUTES,
   SECONDARY_TABLET_VIEWPORT,
   TABLET_LANDSCAPE_VIEWPORT,
+  TEXT_SIZE_INDICES,
+  TEXT_SIZE_KEY,
+  TYPE_SCALES,
   VISION_DEFICIENCIES,
   getQualityBaseUrl,
   shouldRunQualityTests,
@@ -115,22 +118,68 @@ async function captureVisionVariants(page: Page): Promise<void> {
   await cdp.send("Emulation.setEmulatedVisionDeficiency", { type: "none" });
 }
 
-async function runSecondaryViewportCheck(browser: Browser): Promise<Array<{ route: string; overflow: number }>> {
-  const page = await browser.newPage({ viewport: SECONDARY_TABLET_VIEWPORT });
-  const issues: Array<{ route: string; overflow: number }> = [];
+type OverflowIssue = { route: string; axis: "horizontal" | "vertical"; scale: number; overflow: number };
 
-  for (const route of REVIEW_ROUTES) {
-    await page.goto(`${baseUrl}${route.path}`, { waitUntil: "domcontentloaded" });
-    await page.locator("h1").first().waitFor({ state: "attached", timeout: 20_000 });
-    await page.waitForTimeout(400);
+// Checked on both axes and at all three text sizes.
+//
+// Horizontal-only was the original check, and it cannot see the failure that
+// actually bites here: several screens budget their height as
+// `calc(100vh - <fixed rem>)`, so anything that makes a page header taller
+// pushes the bottom of the page -- the compose row on /lotti-live and
+// /social-hub -- past the fold. That clips silently and would otherwise reach
+// the device green.
+//
+// The scales come from the A / A+ / A++ control. The fixed-rem budgets do not
+// scale with the text inside them, so 1.45 is where they break first.
+async function runSecondaryViewportCheck(browser: Browser): Promise<OverflowIssue[]> {
+  const issues: OverflowIssue[] = [];
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    if (overflow > 8) {
-      issues.push({ route: route.name, overflow });
+  for (const index of TEXT_SIZE_INDICES) {
+    const scale = TYPE_SCALES[index];
+
+    // A fresh page per scale. addInitScript appends rather than replaces, so
+    // reusing one page would stack three of them and leave the result to
+    // last-write-wins ordering -- correct by accident, and silently wrong the
+    // day someone reorders the loop.
+    const page = await browser.newPage({ viewport: SECONDARY_TABLET_VIEWPORT });
+
+    // Seeded before navigation so the app reads it on mount. Setting
+    // --type-scale directly would be overwritten by the provider's effect.
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, JSON.stringify(value)),
+      [TEXT_SIZE_KEY, index] as const,
+    );
+
+    for (const route of REVIEW_ROUTES) {
+      await page.goto(`${baseUrl}${route.path}`, { waitUntil: "domcontentloaded" });
+      await page.locator("h1").first().waitFor({ state: "attached", timeout: 20_000 });
+      await page.waitForTimeout(400);
+
+      const measured = await page.evaluate(() => ({
+        horizontal: document.documentElement.scrollWidth - window.innerWidth,
+        vertical: document.documentElement.scrollHeight - window.innerHeight,
+        // The shells that own their own scrolling: a clipped compose row shows
+        // up here rather than on documentElement.
+        inner: Array.from(document.querySelectorAll<HTMLElement>(".app-body, .sn-app-body"))
+          .map((el) => el.scrollHeight - el.clientHeight)
+          .reduce((worst, value) => Math.max(worst, value), 0),
+      }));
+
+      if (measured.horizontal > 8) {
+        issues.push({ route: route.name, axis: "horizontal", scale, overflow: measured.horizontal });
+      }
+
+      // Vertical needs more slack than horizontal: a page legitimately scrolls.
+      // What this is looking for is a shell whose own box overflows, which is
+      // the clipping case, so the inner measurement is the one that gates.
+      if (measured.inner > 8) {
+        issues.push({ route: route.name, axis: "vertical", scale, overflow: measured.inner });
+      }
     }
+
+    await page.close();
   }
 
-  await page.close();
   return issues;
 }
 
@@ -198,7 +247,12 @@ describe.skipIf(!shouldRunQualityTests())("quality: UI review", () => {
       }
 
       if (hasOverflowIssues) {
-        messages.push("Horizontal overflow was detected in the 1024x768 tablet check.");
+        // Name the route, axis and text size: "overflow somewhere" is not
+        // actionable, and the text size is usually the whole story.
+        const detail = overflowIssues
+          .map((issue) => `${issue.route} ${issue.axis} +${issue.overflow}px @ scale ${issue.scale}`)
+          .join(", ");
+        messages.push(`Overflow in the 1024x768 tablet check: ${detail}.`);
       }
 
       throw new Error(messages.join(" "));

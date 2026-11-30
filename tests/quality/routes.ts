@@ -22,6 +22,18 @@ export const REVIEW_ROUTES: ReviewRoute[] = [
 export const HOME_ROUTE = REVIEW_ROUTES[0];
 export const TABLET_LANDSCAPE_VIEWPORT: ViewportSize = { width: 1180, height: 820 };
 export const SECONDARY_TABLET_VIEWPORT: ViewportSize = { width: 1024, height: 768 };
+// The three sizes the A / A+ / A++ control offers (app-provider.tsx:119).
+// Note the default is index 1, i.e. scale 1.2 -- the middle size, not 1.0.
+// Several layouts subtract fixed rem from 100vh, so they are tightest at 1.45;
+// anything that grows a page header has to be checked at all three.
+export const TEXT_SIZE_KEY = "seniornett-text-size-v1";
+export const TEXT_SIZE_INDICES = [0, 1, 2] as const;
+export const TYPE_SCALES: Record<(typeof TEXT_SIZE_INDICES)[number], number> = {
+  0: 1,
+  1: 1.2,
+  2: 1.45,
+};
+
 export const VISION_DEFICIENCIES = [
   "none",
   "protanopia",

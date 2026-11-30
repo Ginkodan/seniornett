@@ -1,3 +1,21 @@
+/*
+ * Shared primitives live here. Edit them here.
+ *
+ * 57 of these classes -- .sn-button, .btn, .field, .sn-page-subtitle and more
+ * -- are also defined in ../app-provider.module.css at the same specificity
+ * and with different values (.sn-button alone differs on background, border,
+ * border-radius, box-shadow, gap and min-width). Both stylesheets apply:
+ * app-provider wraps the whole tree in its own .scope, and `display: contents`
+ * lets its descendant selectors reach everything.
+ *
+ * Ties at equal specificity go to whichever is emitted later, and that is this
+ * file. So this copy wins on every property both of them set. A change to the
+ * other copy is a silent no-op, which is indistinguishable from the change not
+ * working -- hence this note.
+ *
+ * Properties only the other file sets still come from there; .app-header's
+ * min-height is one.
+ */
 .scope { display: contents; }
 
 /* Buttons */

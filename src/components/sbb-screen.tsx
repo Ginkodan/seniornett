@@ -530,10 +530,15 @@ export function SbbScreen() {
               </div>
             </div>
 
+            {/* No className. Button does not accept one, and passing it used to
+                replace the button's own styling instead of adding to it, which
+                left this button -- the screen's primary action -- rendering as
+                unstyled chrome. size="lg" is the design system's large primary
+                action: taller than the old rule (4.5rem vs 3.5rem), and the
+                parent flex column already stretches it to full width. */}
             <Button
               onClick={handleSearch}
               disabled={loading || !fromStation.trim() || !toStation.trim()}
-              className="sbb-search-button"
               variant="primary"
               size="lg"
             >
