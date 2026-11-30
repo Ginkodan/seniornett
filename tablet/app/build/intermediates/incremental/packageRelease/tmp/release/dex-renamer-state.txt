@@ -1,0 +1,4 @@
+#Mon Nov 30 07:40:47 CET 2026
+base.0=/Users/speedy/Projects/seniornett/tablet/app/build/intermediates/dex/release/mergeDexRelease/classes.dex
+path.0=classes.dex
+renamed.0=classes.dex

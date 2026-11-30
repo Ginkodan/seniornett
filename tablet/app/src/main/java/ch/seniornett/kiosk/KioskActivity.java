@@ -94,6 +94,10 @@ public final class KioskActivity extends Activity {
                 renderRail();
                 DevicePolicy.apply(this, fetched);
             });
+
+            // Same thread, after the profile: the tablet is in somebody's
+            // home and cannot be visited, so it has to fetch its own updates.
+            UpdateChecker.check(this);
         });
     }
 
