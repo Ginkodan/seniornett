@@ -4,14 +4,6 @@ For every change consider the `design-guide.md` before implementing a todo.
 
 ## Apps & Features
 
-Prio 1
-
-- [x] Capacitor App (Android) gps, camera, audio, wifi, Bluetooth — `mobile/`, APK via CI. iOS noch offen.
-- [x] Chatapp und Chat in SeniorNett (scan QR code, share contact) — E2E-verschlüsselt, Kontakte nur per QR
-- [x] Video Calls mit Kontakten — LiveKit, Anruf-UI auf Handy und Tablet, beide Richtungen
-- [x] Lotti fragen -> Foto machen — produktiv geprüft; Test auf echter Tablet-Hardware steht noch aus
-- [x] Share files/images — verschlüsselte Anhänge, Handy und Tablet
-
 Prio 2
 
 - [ ] eBanking
@@ -29,10 +21,10 @@ Prio 2
 
 ### Offen aus diesem Durchgang
 
-- Anhänge in der Tablet-Oberfläche anzeigen (in der App fertig)
 - `/fotos-papiere` verdrahten, damit „in Album speichern" ein Ziel hat
-- LiveKit im Cluster deployen; Signalling und Medien sind entworfen, nicht ausgerollt
-- CSP setzen: der private Schlüssel des Tablets liegt im localStorage
+- CSP setzen: der private Schlüssel des Tablets liegt im localStorage.
+  Achtung: das Kiosk-WebView darf `domStorageEnabled` nie abschalten und den
+  Speicher nie planmässig leeren — beides zerstört die Chat-Identität des Tablets
 - Gruppenchat (Stammtisch) ist weiterhin unverschlüsselt — Lock-Symbol darf das nicht verwischen
 - iOS
 
