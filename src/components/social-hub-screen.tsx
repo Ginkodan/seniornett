@@ -12,6 +12,7 @@ import {
   setSocialHubTopicAction,
 } from "@/app/actions/social-hub";
 import { useAppState } from "./app-provider";
+import { useTabletEventStream } from "./event-stream-provider";
 import { useEncryptedChat } from "./chat/use-encrypted-chat";
 import { CallPanel } from "./call/call-panel";
 import { IncomingCall } from "./call/incoming-call";
@@ -81,6 +82,7 @@ function getInitialArea(value) {
 
 export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
   const { t, localeTag } = useAppState();
+  const eventStream = useTabletEventStream();
   const refreshTimerRef = React.useRef(null);
   const privateEndRef = React.useRef(null);
   const tableEndRef = React.useRef(null);
@@ -89,8 +91,8 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
   // The signed-in user's id comes from the bootstrap this screen already
   // loads; asking the server again for the same fact was a round trip to
   // learn something it had just been told.
-  const encryptedChat = useEncryptedChat(bootstrap?.user?.id);
-  const calls = useCalls();
+  const encryptedChat = useEncryptedChat(bootstrap?.user?.id, eventStream);
+  const calls = useCalls(eventStream);
   const [activeArea, setActiveArea] = React.useState(getInitialArea(initialArea));
   const [selectedGroupTopicId, setSelectedGroupTopicId] = React.useState("");
   const [selectedContactId, setSelectedContactId] = React.useState(initialContactId);
@@ -190,28 +192,49 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
     }
   }, [applyBootstrap, t]);
 
-  React.useEffect(() => {
-    let cancelled = false;
+  const topicArgument = activeArea === AREAS.GROUPS ? selectedGroupTopicId : "";
 
+  React.useEffect(() => {
     // Initial data loading belongs in an effect because this is a client screen.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadBootstrap(true, activeArea === AREAS.GROUPS ? selectedGroupTopicId : "").then(() => {
-      if (!cancelled) {
-        refreshTimerRef.current = window.setInterval(() => {
-          loadBootstrap(false, activeArea === AREAS.GROUPS ? selectedGroupTopicId : "");
-        }, 3000);
-      }
-    });
+    void loadBootstrap(true, topicArgument);
+  }, [activeArea, loadBootstrap, topicArgument]);
+
+  // Reload when the stream reports something the screen would render
+  // differently, and once per (re)connect so whatever happened while it was
+  // down is picked up. This is what replaced a refetch every three seconds.
+  React.useEffect(() => {
+    if (eventStream.tick === 0 && eventStream.epoch === 0) {
+      return;
+    }
+    // Loading sets state, which is the whole point of reacting to a remote
+    // event: the screen has to show what just arrived.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadBootstrap(false, topicArgument);
+    // loadBootstrap and topicArgument are deliberately omitted: this effect is
+    // about reacting to the stream, and including them would refetch on every
+    // area change on top of the effect above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventStream.tick, eventStream.epoch]);
+
+  // Fallback only. Without a stream this screen is blind, and a message that
+  // never arrives is worse than a request every three seconds.
+  React.useEffect(() => {
+    if (eventStream.connected) {
+      return;
+    }
+
+    refreshTimerRef.current = window.setInterval(() => {
+      loadBootstrap(false, topicArgument);
+    }, 3000);
 
     return () => {
-      cancelled = true;
-
       if (refreshTimerRef.current) {
         window.clearInterval(refreshTimerRef.current);
         refreshTimerRef.current = null;
       }
     };
-  }, [activeArea, loadBootstrap, selectedGroupTopicId]);
+  }, [eventStream.connected, loadBootstrap, topicArgument]);
 
   const caretakers = bootstrap?.caretakers || [];
   const friends = bootstrap?.friends || [];

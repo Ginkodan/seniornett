@@ -2,9 +2,14 @@ import { corsHeaders, jsonResponse } from "@/lib/cors";
 import { readSessionIdentity, type RequestIdentity } from "@/lib/request-auth";
 
 // Shared plumbing for the token-gated /api/ext/* routes (standalone caregiver
-// app). These routes are NOT behind the nginx VPN gate, so they enforce the
-// Bearer session themselves via requireRequestIdentity. On-VPN tablets reaching
-// the same handlers (e.g. via X-User-Id) resolve identically.
+// app). These routes are not behind the nginx VPN gate, so they enforce the
+// Bearer session themselves via readSessionIdentity -- and they must never
+// trust X-User-*, which a caller off the VPN can simply send. The public
+// listener's filter blanks those headers for exactly that reason.
+//
+// On-VPN tablets do not reach these handlers at all: the internal listener
+// 404s every /api/ path, and the tablet's own stream is /stream, which is
+// identified from the headers nginx injected.
 
 // 400-class errors thrown by domain code carry user-facing messages we pass
 // through; anything else is treated as an unexpected 500.

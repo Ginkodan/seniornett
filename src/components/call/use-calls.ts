@@ -3,15 +3,15 @@
 import React from "react";
 
 import { answerCallAction, endCallAction, ringingCallAction, startCallAction } from "@/app/actions/chat-e2ee";
+import type { TabletEventStream } from "@/components/event-stream-provider";
 import type { CallGrant, RingingCall } from "@/lib/chat/calls";
 
 /**
  * Calling, from the tablet's side.
  *
- * Asks whether anything is ringing rather than being told: the intranet blocks
- * /api/, so the tablet has no event stream. Three seconds matches the cadence
- * the screen already polls on, and is quick enough that a caller does not give
- * up before the tablet rings.
+ * Rings arrive on the event stream, so the tablet is told rather than asking.
+ * The asking is kept as a fallback for when the stream is down: a call that
+ * never rings is a worse failure than one that takes three seconds.
  */
 const RING_POLL_MS = 3000;
 
@@ -26,8 +26,11 @@ export type Calls = {
   leave: () => Promise<void>;
 };
 
-export function useCalls(): Calls {
-  const [ringing, setRinging] = React.useState<RingingCall | null>(null);
+export function useCalls(stream: TabletEventStream): Calls {
+  // Only what cannot be derived is stored: what the fallback poll found, and
+  // which call this person has already answered or declined.
+  const [polledRinging, setPolledRinging] = React.useState<RingingCall | null>(null);
+  const [dismissedRoom, setDismissedRoom] = React.useState<string | null>(null);
   const [grant, setGrant] = React.useState<CallGrant | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -36,8 +39,50 @@ export function useCalls(): Calls {
   // offer the person a call they are already on.
   const inCall = grant !== null;
 
+  // What the stream says is authoritative once it has said anything; before
+  // that, and whenever it is down, the fallback poll is all there is.
+  // Derived rather than mirrored into state, so an answered/ended event that
+  // clears the ring needs no effect to apply it.
+  const candidate = stream.connected && stream.callSeq > 0 ? stream.ringing : polledRinging;
+  const ringing = candidate && candidate.room !== dismissedRoom ? candidate : null;
+
+  // Once per connection: a call that started while the stream was down was
+  // announced to nobody, and only the stored invite still knows about it.
   React.useEffect(() => {
-    if (inCall) {
+    if (!stream.connected || inCall) {
+      return;
+    }
+
+    let cancelled = false;
+    void ringingCallAction()
+      .then(({ call }) => {
+        if (!cancelled && call) {
+          setPolledRinging((current) => current ?? call);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [stream.epoch, stream.connected, inCall]);
+
+  // The other side hung up or the call was answered elsewhere: leave the call
+  // screen instead of sitting in a room nobody else is in.
+  React.useEffect(() => {
+    if (grant && stream.callSeq > 0 && !stream.ringing) {
+      // A hang-up by the other side is an external event; there is nothing on
+      // this device to derive it from, so reacting to it is the point.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setGrant((current) => (current?.room === grant.room ? null : current));
+    }
+    // Only a call transition should close the screen, never a re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stream.callSeq]);
+
+  // Fallback only, for when there is no stream to be told by.
+  React.useEffect(() => {
+    if (inCall || stream.connected) {
       return;
     }
 
@@ -47,7 +92,7 @@ export function useCalls(): Calls {
       try {
         const { call } = await ringingCallAction();
         if (!cancelled) {
-          setRinging(call);
+          setPolledRinging(call);
         }
       } catch {
         // Retried on the next tick; a failed poll must not clear a call that
@@ -62,7 +107,7 @@ export function useCalls(): Calls {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [inCall]);
+  }, [inCall, stream.connected]);
 
   const run = React.useCallback(async (action: () => Promise<void>) => {
     setBusy(true);
@@ -92,7 +137,7 @@ export function useCalls(): Calls {
     }
     await run(async () => {
       setGrant(await answerCallAction({ room: call.room }));
-      setRinging(null);
+      setDismissedRoom(call.room);
     });
   }, [ringing, run]);
 
@@ -103,7 +148,7 @@ export function useCalls(): Calls {
     }
     await run(async () => {
       await endCallAction({ room: call.room });
-      setRinging(null);
+      setDismissedRoom(call.room);
     });
   }, [ringing, run]);
 

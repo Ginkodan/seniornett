@@ -32,6 +32,21 @@ export function requireIdentityHeaders(requestHeaders: Headers): RequestIdentity
   return identity;
 }
 
+/**
+ * Identity for the VPN-gated tablet stream.
+ *
+ * Stricter than requireIdentityHeaders on purpose: it also demands X-Vpn-Ip.
+ * Only the internal listener's auth_request can produce that header -- it
+ * comes from the users row the WireGuard source address resolved to -- and the
+ * public listener's filter blanks it along with the rest of X-User-*. So a
+ * request that did not pass the VPN gate cannot satisfy this even if the
+ * routing in front of it were one day mis-wired. That second, independent lock
+ * is the reason a handler may trust a header at all.
+ */
+export function readVpnIdentity(requestHeaders: Headers): RequestIdentity | null {
+  return requestHeaders.get("x-vpn-ip")?.trim() ? readIdentityHeaders(requestHeaders) : null;
+}
+
 export function readBearerToken(requestHeaders: Headers): string {
   const header = requestHeaders.get("authorization")?.trim() || "";
   const match = /^Bearer\s+(.+)$/i.exec(header);

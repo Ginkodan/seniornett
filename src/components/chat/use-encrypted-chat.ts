@@ -19,6 +19,7 @@ import {
   type DeviceIdentity,
   type MessagePayload,
 } from "@/lib/chat/envelope-client";
+import type { TabletEventStream } from "@/components/event-stream-provider";
 import { tabletIdentity } from "@/lib/chat/tablet-identity";
 
 /**
@@ -30,9 +31,9 @@ import { tabletIdentity } from "@/lib/chat/tablet-identity";
  * fetching the envelopes addressed to this tablet and opening them here in the
  * browser.
  *
- * Polled on the same three-second cadence as the rest of the screen rather
- * than on its own timer, so an arriving message and its text appear together
- * instead of the bubble showing up first and filling in afterwards.
+ * Runs when the stream reports a message rather than on a timer, so the bubble
+ * and its text still appear together -- both come from the same event. The
+ * timer is kept as a fallback for when the stream is down.
  */
 const POLL_MS = 3000;
 
@@ -52,7 +53,7 @@ export type EncryptedChat = {
   send: (recipientUserId: string, text: string) => Promise<void>;
 };
 
-export function useEncryptedChat(currentUserId: string | undefined): EncryptedChat {
+export function useEncryptedChat(currentUserId: string | undefined, stream: TabletEventStream): EncryptedChat {
   // One value rather than two booleans: "not ready and not enrolled" was a
   // state that could never occur, and both flags were always written together.
   const [status, setStatus] = React.useState<"loading" | "unenrolled" | "ready">("loading");
@@ -92,21 +93,26 @@ export function useEncryptedChat(currentUserId: string | undefined): EncryptedCh
     };
   }, [currentUserId]);
 
+  const mounted = React.useRef(true);
   React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const poll = React.useCallback(async (): Promise<void> => {
     if (!identity) {
       return;
     }
 
-    let cancelled = false;
-
-    const poll = async (): Promise<void> => {
       try {
         const { envelopes, nextSinceId } = await listEnvelopesAction({
           deviceKeyId: identity.deviceKeyId,
           sinceId: sinceId.current,
         });
 
-        if (cancelled || !envelopes.length) {
+        if (!mounted.current || !envelopes.length) {
           return;
         }
 
@@ -135,7 +141,7 @@ export function useEncryptedChat(currentUserId: string | undefined): EncryptedCh
 
         sinceId.current = nextSinceId ?? sinceId.current;
 
-        if (!cancelled && opened.length) {
+        if (mounted.current && opened.length) {
           setTexts((previous) => {
             const next = new Map(previous);
             for (const message of opened) {
@@ -157,20 +163,28 @@ export function useEncryptedChat(currentUserId: string | undefined): EncryptedCh
         // A failed poll is retried on the next tick. Messages already opened
         // stay on screen rather than flickering out.
       } finally {
-        if (!cancelled) {
+        if (mounted.current) {
           setStatus((current) => (current === "loading" ? "ready" : current));
         }
       }
-    };
-
-    void poll();
-    const timer = window.setInterval(() => void poll(), POLL_MS);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
   }, [identity]);
+
+  // First load, every message the stream reports, and once per (re)connect so
+  // anything that arrived while it was down is picked up. The cursor makes a
+  // repeated fetch cheap: a catch-up that missed nothing returns no rows.
+  React.useEffect(() => {
+    void poll();
+  }, [poll, stream.messageTick, stream.epoch]);
+
+  // Fallback only.
+  React.useEffect(() => {
+    if (!identity || stream.connected) {
+      return;
+    }
+
+    const timer = window.setInterval(() => void poll(), POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [identity, stream.connected, poll]);
 
   const send = React.useCallback(
     async (recipientUserId: string, text: string): Promise<void> => {
