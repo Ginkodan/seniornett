@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">SeniorNett</string>
     <string name="connecting">Verbindung wird aufgebaut …</string>
+    <string name="home">SeniorNett</string>
     <style name="Theme.Kiosk" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowFullscreen">true</item>
     </style>

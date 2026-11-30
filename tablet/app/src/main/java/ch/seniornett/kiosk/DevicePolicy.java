@@ -66,6 +66,8 @@ final class DevicePolicy {
      * developer's machine.
      */
     static void apply(Context context, TabletProfile profile) {
+        // profile is accepted for symmetry with the caller and future per-device
+        // policy; the package allowlist is deliberately fixed.
         DevicePolicyManager manager = context.getSystemService(DevicePolicyManager.class);
         if (manager == null || !isDeviceOwner(context)) {
             Log.i(TAG, "Not device owner; running without policy.");
@@ -74,12 +76,13 @@ final class DevicePolicy {
 
         ComponentName admin = new ComponentName(context, KioskDeviceAdminReceiver.class);
 
-        // The launcher and the VPN are always permitted regardless of what the
-        // profile says: without the first the tablet has no home screen, and
-        // without the second it has no network.
-        List<String> allowed = profile.lockTaskPackages(context.getPackageName(), VPN_PACKAGE);
+        // Exactly two packages may ever run: this launcher and the VPN it is
+        // pinned to. Everything the senior uses -- SeniorNett and any extra
+        // pages such as eBanking -- is a website inside this app, so there is
+        // no third-party program to allow, nothing that can refuse to run on a
+        // managed device, and no way out through another app's links.
         attempt("lock task packages", () ->
-            manager.setLockTaskPackages(admin, allowed.toArray(new String[0])));
+            manager.setLockTaskPackages(admin, new String[] {context.getPackageName(), VPN_PACKAGE}));
 
         attempt("lock task features", () -> manager.setLockTaskFeatures(admin,
             // HOME is mandatory: it is the senior's only way back out of a
@@ -87,8 +90,7 @@ final class DevicePolicy {
             DevicePolicyManager.LOCK_TASK_FEATURE_HOME
                 | DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS
                 | DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO
-                // Stops a guest app launching a browser or the store from
-                // inside the locked task.
+                // Nothing may start another activity from inside the task.
                 | DevicePolicyManager.LOCK_TASK_FEATURE_BLOCK_ACTIVITY_START_IN_TASK));
 
         attempt("always-on VPN", () ->

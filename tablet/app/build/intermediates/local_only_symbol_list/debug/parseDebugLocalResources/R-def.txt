@@ -7,6 +7,7 @@ layout activity_kiosk
 raw seniornett_ca
 string app_name
 string connecting
+string home
 style Theme.Kiosk
 xml device_admin
 xml network_security_config

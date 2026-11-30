@@ -17,7 +17,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Executors;
 
 /**
@@ -36,11 +36,8 @@ public final class KioskActivity extends Activity {
 
     private static final String TAG = "SeniorNettKiosk";
 
-    /** Hosts the WebView may navigate to. Anything else is refused. */
     /** How long to wait before trying the intranet again. */
     private static final int RETRY_MS = 5000;
-
-    private static final List<String> INTERNAL_HOSTS = List.of("seniornett", "seniornett.local", "10.44.0.1");
 
     /** Set while the home page failed, so a finished error page cannot hide
      *  the calm screen that replaced it. */
@@ -119,7 +116,9 @@ public final class KioskActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
-                if (INTERNAL_HOSTS.contains(target.getHost())) {
+                Set<String> allowed = profile.allowedHosts();
+
+                if (target.getHost() != null && allowed.contains(target.getHost())) {
                     return false;
                 }
                 if ("tel".equals(target.getScheme())) {
@@ -127,8 +126,9 @@ public final class KioskActivity extends Activity {
                     startActivity(new Intent(Intent.ACTION_DIAL, target));
                     return true;
                 }
-                // Swallowed rather than handed to the system: market://,
-                // mailto: and intent:// are all ways out of the kiosk.
+                // Swallowed rather than handed to the system. A link inside a
+                // bank page, an advert, market:// or intent:// are all ways
+                // out of the tablet, and there is no browser to come back from.
                 Log.i(TAG, "Refused navigation to " + target);
                 return true;
             }
@@ -164,11 +164,12 @@ public final class KioskActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
-                // Granted without asking, but only for our own origin: Lotti's
+                // Granted without asking, but only for the intranet: Lotti's
                 // camera and the video calls would otherwise prompt somebody
-                // who cannot be expected to answer.
+                // who cannot be expected to answer. A bank page is never given
+                // the camera or the microphone.
                 String origin = request.getOrigin() == null ? "" : request.getOrigin().getHost();
-                if (INTERNAL_HOSTS.contains(origin)) {
+                if (TabletProfile.INTERNAL_HOSTS.contains(origin)) {
                     request.grant(request.getResources());
                 } else {
                     request.deny();
@@ -179,33 +180,30 @@ public final class KioskActivity extends Activity {
 
     private void renderRail() {
         rail.removeAllViews();
-        for (TabletProfile.App app : profile.apps) {
-            if (app.hidden || getPackageManager().getLaunchIntentForPackage(app.packageName) == null) {
-                // A tile for something that is not installed would be a button
-                // that does nothing, which is worse than no button.
-                continue;
-            }
-            Button tile = new Button(this);
-            tile.setText(app.label);
-            tile.setTextSize(20f);
-            tile.setOnClickListener(view -> openApp(app.packageName));
-            rail.addView(tile);
+
+        // Home first and always present. It is how somebody gets back from a
+        // bank page, and there is no address bar to do it with.
+        rail.addView(tile(getString(R.string.home), view -> web.loadUrl(profile.homeUrl)));
+
+        for (TabletProfile.Site site : profile.sites) {
+            rail.addView(tile(site.label, view -> web.loadUrl(site.url)));
         }
     }
 
-    private void openApp(String packageName) {
-        Intent intent = getPackageManager().getLaunchIntentForPackage(packageName);
-        if (intent != null) {
-            startActivity(intent);
-        }
+    private Button tile(String label, View.OnClickListener action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextSize(20f);
+        button.setAllCaps(false);
+        button.setOnClickListener(action);
+        return button;
     }
 
     /**
      * Back does nothing at the top level.
      *
-     * In a browser it would walk out of the app; here the home screen is the
-     * floor, and the way out of a guest app is the Home button that lock task
-     * leaves available.
+     * In a browser it would eventually walk out of the app; here the home
+     * screen is the floor, and the rail is how somebody moves between pages.
      */
     @Override
     public void onBackPressed() {

@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">SeniorNett</string>
     <string name="connecting">Verbindung wird aufgebaut …</string>
+    <string name="home">SeniorNett</string>
 </resources>
