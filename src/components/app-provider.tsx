@@ -28,7 +28,8 @@ type AppIdentity = {
 type AppStateValue = {
   CAREGIVER_CONTACT: typeof CAREGIVER_CONTACT;
   textSize: number;
-  setTextSize: React.Dispatch<React.SetStateAction<number>>;
+  // Takes a value, not an updater: it persists the choice as well as setting it.
+  setTextSize: (next: number) => void;
   isOnline: boolean;
   identity: AppIdentity;
   locale: ReturnType<typeof normalizeLanguage>;
@@ -92,7 +93,7 @@ function buildFallbackNews(t) {
 }
 
 export function AppProvider({ children, loadNewsAction, initialIdentity }) {
-  const [textSize, setTextSize] = React.useState(1);
+  const [textSize, setTextSizeState] = React.useState(1);
   const [isOnline, setIsOnline] = React.useState(true);
   const [identity, setIdentity] = React.useState({
     loading: !initialIdentity,
@@ -115,10 +116,23 @@ export function AppProvider({ children, loadNewsAction, initialIdentity }) {
   const t = React.useMemo(() => createTranslator(locale), [locale]);
   const localeTag = React.useMemo(() => getLocaleTag(locale), [locale]);
 
+  // Saving belongs to the change, not to an effect.
+  //
+  // This used to save from the effect below, which also runs on mount with the
+  // default still in state -- before the effect that reads the stored value.
+  // So every load overwrote the saved size with the default and then read back
+  // what it had just written. The chosen size survived until the next reload
+  // and no further: someone who picks the largest text because they need it
+  // got it taken away again, silently, every time.
+  const setTextSize = React.useCallback((next) => {
+    writeTextSize(next);
+    setTextSizeState(next);
+  }, []);
+
+  // Pure projection of state onto the document. No persistence here.
   React.useEffect(() => {
     const scale = [1, 1.2, 1.45][textSize] || 1;
     document.documentElement.style.setProperty('--type-scale', String(scale));
-    writeTextSize(textSize);
   }, [textSize]);
 
   React.useEffect(() => {
@@ -137,7 +151,7 @@ export function AppProvider({ children, loadNewsAction, initialIdentity }) {
   React.useEffect(() => {
     // We intentionally sync a few client-only values from browser APIs on mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTextSize(readTextSize());
+    setTextSizeState(readTextSize());
     setIsOnline(window.navigator.onLine);
 
     const cachedNews = readNewsCache();
@@ -279,7 +293,7 @@ export function AppProvider({ children, loadNewsAction, initialIdentity }) {
     t,
     news,
     refreshNews,
-  }), [textSize, isOnline, identity, locale, localeTag, t, news, refreshNews]);
+  }), [textSize, setTextSize, isOnline, identity, locale, localeTag, t, news, refreshNews]);
 
   return (
     <AppStateContext.Provider value={value}>

@@ -420,12 +420,17 @@
   min-width: 0;
 }
 
+/* This rule was unreachable until the header started rendering a subtitle, so
+ * it had never been held to the guide. Two corrections on the way in:
+ * line-height was 1.35 where wrapping text requires >= 1.5, and the size was
+ * --fs-xs, the badge/metadata token, which sits below the body-text floor.
+ * This line is the one that orients the reader; it is body copy. */
 .scope:global(.sn-page-subtitle), .scope :global(.sn-page-subtitle) {
   margin: 0.25rem 0 0;
   color: var(--ink-3);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .scope:global(.sn-page-actions), .scope :global(.sn-page-actions) {

@@ -167,9 +167,22 @@ select {
   font: inherit;
 }
 
+/* A disabled control has to look disabled.
+ *
+ * `cursor` was the only thing said here, and there is no cursor on a
+ * touchscreen -- so every `disabled={sending}` in the app was invisible to the
+ * person using it. The button they had just pressed looked exactly as it had
+ * before, which is what makes somebody press it again.
+ *
+ * opacity rather than colour or border: the two shared stylesheets both set
+ * those at a higher specificity, so a global rule would lose. It also matches
+ * what the audio controls already do. */
 button:disabled,
 input:disabled,
-textarea:disabled {
+textarea:disabled,
+select:disabled,
+[aria-disabled="true"] {
+  opacity: 0.45;
   cursor: not-allowed;
 }
 

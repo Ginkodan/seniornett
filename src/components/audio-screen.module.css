@@ -152,9 +152,53 @@
   color: var(--ink-3);
 }
 
+/* The seek slider. The thumb is what a finger has to land on, and the native
+ * default is about 16px -- well under the 44px the guide asks for, and far
+ * under it for a hand that shakes. The pseudo-elements must be separate rule
+ * blocks: browsers drop an entire selector list if one selector in it is
+ * unrecognised, so grouping -webkit- with -moz- would silently void both. */
 .scope:global(.audio-progress input[type="range"]), .scope :global(.audio-progress input[type="range"]) {
   width: 100%;
   accent-color: var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 2.75rem;
+  background: transparent;
+}
+
+.scope:global(.audio-progress input[type="range"])::-webkit-slider-runnable-track,
+.scope :global(.audio-progress input[type="range"])::-webkit-slider-runnable-track {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 22%, var(--card));
+}
+
+.scope:global(.audio-progress input[type="range"])::-webkit-slider-thumb,
+.scope :global(.audio-progress input[type="range"])::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: -1rem;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--card);
+}
+
+.scope:global(.audio-progress input[type="range"])::-moz-range-track,
+.scope :global(.audio-progress input[type="range"])::-moz-range-track {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 22%, var(--card));
+}
+
+.scope:global(.audio-progress input[type="range"])::-moz-range-thumb,
+.scope :global(.audio-progress input[type="range"])::-moz-range-thumb {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--card);
 }
 
 .scope:global(.audio-player-status), .scope :global(.audio-player-status) {

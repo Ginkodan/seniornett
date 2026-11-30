@@ -138,11 +138,17 @@ type PageHeaderProps = {
   tone?: AppTone;
 };
 
-export function PageHeader({ title, primaryAction, secondaryActions, tone = "blue" }: PageHeaderProps) {
+// `subtitle` was accepted here and never rendered: SeniorNetPage forwarded it,
+// this destructure dropped it, and the .sn-page-subtitle rule it was written
+// for sat unused. Nine screens have been passing one. It is the line that says
+// what the screen is for, which is the part a first-time computer user needs
+// most, so it is worth more than the header height it costs.
+export function PageHeader({ title, subtitle, primaryAction, secondaryActions, tone = "blue" }: PageHeaderProps) {
   return (
     <header className="sn-page-header app-header" data-accent={tone}>
       <div className="sn-page-title-block">
         <h1 className="app-title">{title}</h1>
+        {subtitle ? <p className="sn-page-subtitle">{subtitle}</p> : null}
       </div>
       {primaryAction || secondaryActions ? (
         <div className="sn-page-actions">
