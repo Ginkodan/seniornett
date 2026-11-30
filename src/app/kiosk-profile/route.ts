@@ -1,3 +1,4 @@
+import { jsonResponse } from "@/lib/cors";
 import { getPool } from "@/lib/db";
 import { readVpnIdentity } from "@/lib/request-auth";
 
@@ -22,7 +23,9 @@ export const dynamic = "force-dynamic";
 
 type KioskSite = { id: string; label: string; url: string };
 
-const HOME_URL = process.env.SENIORNETT_KIOSK_HOME_URL || "https://seniornett/";
+// Not configurable. The kiosk refuses any home page outside the intranet
+// anyway, so an override could only ever be the same value or a rejected one.
+const HOME_URL = "https://seniornett/";
 
 export async function GET(req: Request): Promise<Response> {
   const identity = readVpnIdentity(req.headers);
@@ -40,7 +43,5 @@ export async function GET(req: Request): Promise<Response> {
   // the device on its cached profile for no reason.
   const sites = Array.isArray(rows[0]?.sites) ? rows[0].sites : [];
 
-  return new Response(JSON.stringify({ home_url: HOME_URL, sites }), {
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-  });
+  return jsonResponse({ home_url: HOME_URL, sites }, 200, { "Cache-Control": "no-store" });
 }

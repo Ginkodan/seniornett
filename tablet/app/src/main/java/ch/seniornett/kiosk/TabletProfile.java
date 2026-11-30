@@ -6,12 +6,9 @@ import android.net.Uri;
 import android.util.Log;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -44,22 +41,21 @@ final class TabletProfile {
     /** Outside /api/, which the internal listener ends in a 404. */
     private static final String PROFILE_URL = "https://seniornett/kiosk-profile";
 
-    /** Used only before a tablet has ever reached the server. */
-    private static final String FALLBACK = "{\"home_url\":\"https://seniornett/\",\"sites\":[]}";
+    /** Where a tablet goes before it has ever reached the server. */
+    static final String DEFAULT_HOME = "https://seniornett/";
 
     /** The intranet itself, always reachable regardless of the profile. */
     static final List<String> INTERNAL_HOSTS = List.of("seniornett", "seniornett.local", "10.44.0.1");
 
     final String homeUrl;
     final List<Site> sites;
+    private final Set<String> allowedHosts;
 
     static final class Site {
-        final String id;
         final String label;
         final String url;
 
-        Site(String id, String label, String url) {
-            this.id = id;
+        Site(String label, String url) {
             this.label = label;
             this.url = url;
         }
@@ -68,6 +64,21 @@ final class TabletProfile {
     private TabletProfile(String homeUrl, List<Site> sites) {
         this.homeUrl = homeUrl;
         this.sites = sites;
+
+        // Computed once. This is read on every navigation, which is the only
+        // hot path the app has.
+        Set<String> hosts = new LinkedHashSet<>(INTERNAL_HOSTS);
+        for (Site site : sites) {
+            String host = Uri.parse(site.url).getHost();
+            if (host != null) {
+                hosts.add(host);
+            }
+        }
+        this.allowedHosts = hosts;
+    }
+
+    private static TabletProfile defaults() {
+        return new TabletProfile(DEFAULT_HOME, List.of());
     }
 
     /**
@@ -76,76 +87,69 @@ final class TabletProfile {
      * cannot walk the senior out onto the open web.
      */
     Set<String> allowedHosts() {
-        Set<String> hosts = new LinkedHashSet<>(INTERNAL_HOSTS);
-        for (Site site : sites) {
-            String host = Uri.parse(site.url).getHost();
-            if (host != null) {
-                hosts.add(host);
-            }
-        }
-        return hosts;
+        return allowedHosts;
     }
 
     static TabletProfile cached(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return parse(prefs.getString(KEY_CACHED, FALLBACK));
+        String json = prefs.getString(KEY_CACHED, null);
+        if (json == null) {
+            return defaults();
+        }
+        try {
+            return parse(json);
+        } catch (JSONException error) {
+            Log.w(TAG, "Cached profile is unreadable, using the built-in default.");
+            return defaults();
+        }
     }
 
     /** Fetches the current profile, caching it on success. Not for the main thread. */
     static TabletProfile fetch(Context context) {
         try {
-            HttpURLConnection connection = (HttpURLConnection) new URL(PROFILE_URL).openConnection();
-            connection.setConnectTimeout(8000);
-            connection.setReadTimeout(8000);
-            try (InputStream stream = connection.getInputStream()) {
-                if (connection.getResponseCode() != 200) {
-                    return cached(context);
-                }
-                String body = read(stream);
-                // Parsed before it is cached, so a malformed answer cannot
-                // replace a good one.
-                TabletProfile parsed = parse(body);
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().putString(KEY_CACHED, body).apply();
-                return parsed;
-            }
+            String body = new String(Http.get(PROFILE_URL, 8000), StandardCharsets.UTF_8);
+            // Parsed before it is cached, and `parse` throws rather than
+            // quietly degrading -- otherwise a malformed answer replaced a
+            // good cache and the tiles stayed gone until the server recovered.
+            TabletProfile parsed = parse(body);
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString(KEY_CACHED, body).apply();
+            return parsed;
         } catch (Exception error) {
             Log.i(TAG, "Profile unavailable, keeping the last known one: " + error.getMessage());
             return cached(context);
         }
     }
 
-    private static String read(InputStream stream) throws Exception {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        byte[] chunk = new byte[4096];
-        int read;
-        while ((read = stream.read(chunk)) != -1) {
-            buffer.write(chunk, 0, read);
+    private static TabletProfile parse(String json) throws JSONException {
+        JSONObject root = new JSONObject(json);
+        String home = root.optString("home_url", DEFAULT_HOME);
+        if (!isPermitted(home)) {
+            // The home URL is loaded directly, so it never passes the host
+            // check every other navigation goes through. It is the one value
+            // that could take the kiosk somewhere else entirely.
+            Log.w(TAG, "Refusing a home page outside the intranet: " + home);
+            home = DEFAULT_HOME;
         }
-        return buffer.toString(StandardCharsets.UTF_8);
+
+        List<Site> sites = new ArrayList<>();
+        JSONArray entries = root.optJSONArray("sites");
+        for (int index = 0; entries != null && index < entries.length(); index++) {
+            JSONObject entry = entries.optJSONObject(index);
+            String url = entry == null ? null : entry.optString("url", "");
+            // Only https. The whole point of the device is that nothing
+            // leaves it in the clear. One bad entry is skipped rather than
+            // taken as a reason to drop every tile.
+            if (url == null || !url.startsWith("https://")) {
+                Log.w(TAG, "Ignoring page without an https address at position " + index);
+                continue;
+            }
+            sites.add(new Site(entry.optString("label", url), url));
+        }
+        return new TabletProfile(home, sites);
     }
 
-    private static TabletProfile parse(String json) {
-        try {
-            JSONObject root = new JSONObject(json);
-            String home = root.optString("home_url", "https://seniornett/");
-            List<Site> sites = new ArrayList<>();
-            JSONArray entries = root.optJSONArray("sites");
-            for (int index = 0; entries != null && index < entries.length(); index++) {
-                JSONObject entry = entries.getJSONObject(index);
-                String url = entry.getString("url");
-                // Only https. The whole point of the device is that nothing
-                // leaves it in the clear.
-                if (!url.startsWith("https://")) {
-                    Log.w(TAG, "Ignoring non-https page: " + url);
-                    continue;
-                }
-                sites.add(new Site(entry.optString("id", ""), entry.optString("label", url), url));
-            }
-            return new TabletProfile(home, sites);
-        } catch (Exception error) {
-            Log.w(TAG, "Unreadable profile, using the built-in default: " + error.getMessage());
-            return new TabletProfile("https://seniornett/", List.of());
-        }
+    private static boolean isPermitted(String url) {
+        return url.startsWith("https://") && INTERNAL_HOSTS.contains(Uri.parse(url).getHost());
     }
 }

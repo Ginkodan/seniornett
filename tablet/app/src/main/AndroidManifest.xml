@@ -40,6 +40,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Not exported: only the package installer, delivering the result
+             of a session this app itself committed, ever sends to it. -->
+        <receiver
+            android:name=".InstallResultReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".KioskDeviceAdminReceiver"
             android:exported="true"

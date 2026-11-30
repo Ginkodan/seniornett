@@ -1,8 +1,0 @@
-ch.seniornett.kiosk.app-pngs-0 /Users/speedy/Projects/seniornett/tablet/app/build/generated/res/pngs/debug
-ch.seniornett.kiosk.app-resValues-1 /Users/speedy/Projects/seniornett/tablet/app/build/generated/res/resValues/debug
-ch.seniornett.kiosk.app-updated_navigation_xml-2 /Users/speedy/Projects/seniornett/tablet/app/build/generated/updated_navigation_xml/debug
-ch.seniornett.kiosk.app-packageDebugResources-3 /Users/speedy/Projects/seniornett/tablet/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
-ch.seniornett.kiosk.app-packageDebugResources-4 /Users/speedy/Projects/seniornett/tablet/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
-ch.seniornett.kiosk.app-debug-5 /Users/speedy/Projects/seniornett/tablet/app/build/intermediates/merged_res/debug/mergeDebugResources
-ch.seniornett.kiosk.app-debug-6 /Users/speedy/Projects/seniornett/tablet/app/src/debug/res
-ch.seniornett.kiosk.app-main-7 /Users/speedy/Projects/seniornett/tablet/app/src/main/res

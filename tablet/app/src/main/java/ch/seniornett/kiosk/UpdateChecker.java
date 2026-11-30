@@ -8,11 +8,7 @@ import android.util.Log;
 
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
@@ -38,6 +34,7 @@ final class UpdateChecker {
 
     private static final String TAG = "SeniorNettKiosk";
     private static final String MANIFEST_URL = "https://seniornett/kiosk/manifest.json";
+    private static final String APK_PREFIX = "https://seniornett/kiosk/";
     private static final int TIMEOUT_MS = 20000;
 
     private UpdateChecker() {
@@ -46,7 +43,8 @@ final class UpdateChecker {
     /** Fetches the manifest and installs a newer build. Not for the main thread. */
     static void check(Context context) {
         try {
-            JSONObject manifest = new JSONObject(fetchText(MANIFEST_URL));
+            JSONObject manifest = new JSONObject(
+                new String(Http.get(MANIFEST_URL, TIMEOUT_MS), StandardCharsets.UTF_8));
             int available = manifest.getInt("versionCode");
             int installed = context.getPackageManager()
                 .getPackageInfo(context.getPackageName(), 0).versionCode;
@@ -55,8 +53,17 @@ final class UpdateChecker {
                 return;
             }
 
+            String url = manifest.getString("url");
+            if (!url.startsWith(APK_PREFIX)) {
+                // The checksum below comes from this same document, so it
+                // proves the download is intact, not that it is ours. Pinning
+                // the host is what makes it ours.
+                Log.w(TAG, "Update rejected: the manifest points somewhere else.");
+                return;
+            }
+
             Log.i(TAG, "Updating from " + installed + " to " + available);
-            byte[] apk = fetchBytes(manifest.getString("url"));
+            byte[] apk = Http.get(url, TIMEOUT_MS);
 
             if (!sha256(apk).equalsIgnoreCase(manifest.getString("sha256"))) {
                 // Refusing is the safe direction: a tablet on an old version
@@ -87,36 +94,19 @@ final class UpdateChecker {
 
             // A device owner approves its own install, so this needs no
             // interaction -- which is the entire reason updates can be remote.
-            Intent intent = new Intent(context, KioskActivity.class);
-            IntentSender sender = android.app.PendingIntent.getActivity(
+            Intent intent = new Intent(context, InstallResultReceiver.class);
+            IntentSender sender = android.app.PendingIntent.getBroadcast(
                 context, sessionId, intent,
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE
             ).getIntentSender();
 
             session.commit(sender);
-        }
-    }
-
-    private static String fetchText(String url) throws Exception {
-        return new String(fetchBytes(url), StandardCharsets.UTF_8);
-    }
-
-    private static byte[] fetchBytes(String url) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setConnectTimeout(TIMEOUT_MS);
-        connection.setReadTimeout(TIMEOUT_MS);
-
-        try (InputStream stream = connection.getInputStream()) {
-            if (connection.getResponseCode() != 200) {
-                throw new IllegalStateException("HTTP " + connection.getResponseCode());
-            }
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[16384];
-            int read;
-            while ((read = stream.read(chunk)) != -1) {
-                buffer.write(chunk, 0, read);
-            }
-            return buffer.toByteArray();
+        } catch (Exception error) {
+            // Abandoned explicitly: closing a session does not discard it, so
+            // a tablet that failed here repeatedly would fill its quota of
+            // open sessions and stop being able to update at all.
+            installer.abandonSession(sessionId);
+            throw error;
         }
     }
 

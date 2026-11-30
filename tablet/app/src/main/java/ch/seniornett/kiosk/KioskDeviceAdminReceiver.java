@@ -21,9 +21,8 @@ public final class KioskDeviceAdminReceiver extends DeviceAdminReceiver {
 
     @Override
     public void onProfileProvisioningComplete(Context context, Intent intent) {
-        // Provisioning has finished and we are the owner. Apply whatever
-        // policy we already know, then let the activity refresh it.
-        DevicePolicy.apply(context, TabletProfile.cached(context));
+        // Provisioning has finished and we are the owner.
+        DevicePolicy.apply(context);
 
         Intent launch = new Intent(context, KioskActivity.class);
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

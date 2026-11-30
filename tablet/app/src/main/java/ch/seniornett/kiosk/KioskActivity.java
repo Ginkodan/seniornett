@@ -18,7 +18,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.Set;
-import java.util.concurrent.Executors;
 
 /**
  * The tablet's home screen.
@@ -67,7 +66,7 @@ public final class KioskActivity extends Activity {
         // a package that setLockTaskPackages has already allowed, so calling it
         // before the policy is applied fails on a freshly provisioned tablet --
         // which is every tablet, exactly once, in the field.
-        DevicePolicy.apply(this, profile);
+        DevicePolicy.apply(this);
         if (DevicePolicy.isDeviceOwner(this)) {
             startLockTask();
         }
@@ -83,22 +82,24 @@ public final class KioskActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        DevicePolicy.apply(this, profile);
+        DevicePolicy.apply(this);
     }
 
     private void refreshProfile() {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        // A plain thread, not an executor: the executor was never shut down,
+        // so a launcher that never exits kept its pool thread for the life of
+        // the process.
+        new Thread(() -> {
             TabletProfile fetched = TabletProfile.fetch(this);
             runOnUiThread(() -> {
                 profile = fetched;
                 renderRail();
-                DevicePolicy.apply(this, fetched);
             });
 
             // Same thread, after the profile: the tablet is in somebody's
             // home and cannot be visited, so it has to fetch its own updates.
             UpdateChecker.check(this);
-        });
+        }).start();
     }
 
     private void configureWebView() {
@@ -121,9 +122,11 @@ public final class KioskActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
-                Set<String> allowed = profile.allowedHosts();
 
-                if (target.getHost() != null && allowed.contains(target.getHost())) {
+                // https only. The network config already refuses cleartext,
+                // but without the scheme check an http:// link became a blank
+                // offline screen instead of a link that simply does nothing.
+                if ("https".equals(target.getScheme()) && profile.allowedHosts().contains(target.getHost())) {
                     return false;
                 }
                 if ("tel".equals(target.getScheme())) {

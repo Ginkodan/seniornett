@@ -1,0 +1,7 @@
+# Build output. An APK in here would be unsigned or signed with whatever key
+# happened to be set, and installing one of those onto a provisioned tablet
+# means a factory reset to recover -- so it must not be possible to pick one
+# up from a checkout by accident.
+.gradle/
+build/
+local.properties

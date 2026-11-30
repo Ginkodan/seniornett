@@ -61,13 +61,15 @@ final class DevicePolicy {
     }
 
     /**
-     * Applies the profile. Safe to call when this app is not the device owner:
+     * Applies the policy. Safe to call when this app is not the device owner:
      * every call simply fails and is logged, which is what happens on a
      * developer's machine.
+     *
+     * Takes no profile: the package allowlist is deliberately fixed, so there
+     * is nothing per-device to apply. It used to accept one and ignore it,
+     * which made two call sites look like they were doing something.
      */
-    static void apply(Context context, TabletProfile profile) {
-        // profile is accepted for symmetry with the caller and future per-device
-        // policy; the package allowlist is deliberately fixed.
+    static void apply(Context context) {
         DevicePolicyManager manager = context.getSystemService(DevicePolicyManager.class);
         if (manager == null || !isDeviceOwner(context)) {
             Log.i(TAG, "Not device owner; running without policy.");
