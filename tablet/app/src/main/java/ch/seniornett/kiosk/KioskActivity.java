@@ -28,9 +28,10 @@ import java.util.concurrent.Executors;
  * a bundled app would mean visiting every tablet to change a word; served from
  * the cluster, a normal deploy reaches the whole fleet.
  *
- * Beside it sits a rail of the other apps this tablet is allowed to open. That
- * list comes from the backoffice, so adding eBanking to a household is a
- * configuration change rather than a release.
+ * Beside it sits a rail of the other pages this household has been given.
+ * Everything is a page -- SeniorNett's own screens and eBanking alike -- so the
+ * senior meets one kind of thing and never leaves the app. The list comes from
+ * the backoffice, so adding eBanking is a configuration change, not a release.
  */
 public final class KioskActivity extends Activity {
 
@@ -193,9 +194,17 @@ public final class KioskActivity extends Activity {
     private Button tile(String label, View.OnClickListener action) {
         Button button = new Button(this);
         button.setText(label);
-        button.setTextSize(20f);
+        button.setTextSize(22f);
+        // Not shouted at. The design guide spells the names the way a person
+        // would say them, and upper case is harder to read at a glance.
         button.setAllCaps(false);
+        button.setMinHeight((int) (88 * getResources().getDisplayMetrics().density));
         button.setOnClickListener(action);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = (int) (12 * getResources().getDisplayMetrics().density);
+        button.setLayoutParams(params);
         return button;
     }
 

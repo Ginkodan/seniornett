@@ -1,4 +1,4 @@
-#Mon Nov 30 06:42:25 CET 2026
+#Mon Nov 30 07:28:32 CET 2026
 base.0=/Users/speedy/Projects/seniornett/tablet/app/build/intermediates/dex/debug/mergeProjectDexDebug/0/classes.dex
 base.1=/Users/speedy/Projects/seniornett/tablet/app/build/intermediates/dex/debug/mergeProjectDexDebug/4/classes.dex
 path.0=0/classes.dex

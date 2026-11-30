@@ -30,11 +30,16 @@
             android:text="@string/connecting" />
     </FrameLayout>
 
+    <!-- Fixed width and tall tiles on purpose. These are the only controls on
+         the tablet that are not part of a page, and they are pressed by people
+         with poor eyesight and unsteady hands; the default button size is far
+         below what the design guide asks for. -->
     <LinearLayout
         android:id="@+id/rail"
-        android:layout_width="wrap_content"
+        android:layout_width="210dp"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="12dp"
+        android:background="#F1EDE6"
+        android:padding="16dp"
         android:gravity="center_vertical" />
 </LinearLayout>
