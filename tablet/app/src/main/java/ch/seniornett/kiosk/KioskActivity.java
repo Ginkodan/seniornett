@@ -123,10 +123,10 @@ public final class KioskActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
 
-                // https only. The network config already refuses cleartext,
-                // but without the scheme check an http:// link became a blank
-                // offline screen instead of a link that simply does nothing.
-                if ("https".equals(target.getScheme()) && profile.allowedHosts().contains(target.getHost())) {
+                // https only, and the bank's other hosts too: the network
+                // config already refuses cleartext, and matching one host
+                // alone would end a login half way through.
+                if (profile.permits(target)) {
                     return false;
                 }
                 if ("tel".equals(target.getScheme())) {

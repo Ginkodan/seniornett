@@ -50,6 +50,7 @@ final class TabletProfile {
     final String homeUrl;
     final List<Site> sites;
     private final Set<String> allowedHosts;
+    private final Set<String> allowedDomains;
 
     static final class Site {
         final String label;
@@ -75,19 +76,52 @@ final class TabletProfile {
             }
         }
         this.allowedHosts = hosts;
+
+        // A bank does not stay on one host. Logging in hands the browser to a
+        // second name for the password step, and a card confirmation to a
+        // third. Matching only the tile's own host turns those into a tap that
+        // does nothing, which is indistinguishable from a broken tablet.
+        Set<String> domains = new LinkedHashSet<>();
+        for (String host : hosts) {
+            if (!INTERNAL_HOSTS.contains(host)) {
+                domains.add(registrableDomain(host));
+            }
+        }
+        this.allowedDomains = domains;
+    }
+
+    /**
+     * The last two labels of a host: banking.bekb.ch and www.bekb.ch both give
+     * bekb.ch.
+     *
+     * Deliberately naive. It is wrong for names under a multi-label suffix
+     * such as co.uk, where it would widen the match to every site under that
+     * suffix. Doing this properly needs the public suffix list, which is a
+     * dependency this app does not have and a file it would have to keep
+     * current. Until a tile points at such a name, the addition this buys --
+     * every site in the inventory is a .ch or .com name -- is worth more than
+     * the generality.
+     */
+    private static String registrableDomain(String host) {
+        int lastDot = host.lastIndexOf('.');
+        if (lastDot <= 0) {
+            return host;
+        }
+        int previousDot = host.lastIndexOf('.', lastDot - 1);
+        return previousDot < 0 ? host : host.substring(previousDot + 1);
+    }
+
+    /** Whether the WebView may go here. */
+    boolean permits(Uri target) {
+        String host = target.getHost();
+        if (!"https".equals(target.getScheme()) || host == null) {
+            return false;
+        }
+        return allowedHosts.contains(host) || allowedDomains.contains(registrableDomain(host));
     }
 
     private static TabletProfile defaults() {
         return new TabletProfile(DEFAULT_HOME, List.of());
-    }
-
-    /**
-     * Hosts the WebView may navigate to: the intranet, plus the host of every
-     * configured page. Anything else is refused, so a stray link or an advert
-     * cannot walk the senior out onto the open web.
-     */
-    Set<String> allowedHosts() {
-        return allowedHosts;
     }
 
     static TabletProfile cached(Context context) {
