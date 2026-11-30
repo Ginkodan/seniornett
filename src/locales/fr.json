@@ -35,6 +35,17 @@
       "sbb": "Horaires",
       "karte": "Carte",
       "video": "Télévision"
+    },
+    "helpers": {
+      "notfall": "Appeler à l'aide",
+      "social-hub": "Écrire et téléphoner",
+      "audio": "Écouter ce que vous aimez",
+      "news": "Lire les actualités",
+      "lotti-live": "Poser une question",
+      "lexikon": "Faire expliquer un mot",
+      "sbb": "Chercher train et bus",
+      "karte": "Trouver lieux et chemins",
+      "video": "Regarder des émissions"
     }
   },
   "topbar": {

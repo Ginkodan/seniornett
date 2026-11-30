@@ -549,6 +549,19 @@
   letter-spacing: -0.02em;
 }
 
+/* What the person will do behind the tile. Deliberately quieter than the
+ * title, but full body size and ink-2 rather than a faint grey: it is the
+ * part that carries the meaning, and the guide is explicit that important
+ * information does not go in light grey. */
+.scope:global(.sn-app-tile-helper), .scope :global(.sn-app-tile-helper) {
+  margin: 0.3rem 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: 0;
+}
+
 .scope:global(.sn-app-tile-corner), .scope :global(.sn-app-tile-corner) {
   position: absolute;
   top: 0.95rem;

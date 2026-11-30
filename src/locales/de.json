@@ -35,6 +35,17 @@
       "sbb": "Fahrplan",
       "karte": "Karte",
       "video": "Fernsehen"
+    },
+    "helpers": {
+      "notfall": "Hilfe rufen",
+      "social-hub": "Schreiben und telefonieren",
+      "audio": "Hören, was Sie mögen",
+      "news": "Nachrichten lesen",
+      "lotti-live": "Eine Frage stellen",
+      "lexikon": "Wörter erklären lassen",
+      "sbb": "Zug und Bus suchen",
+      "karte": "Orte und Wege finden",
+      "video": "Sendungen ansehen"
     }
   },
   "topbar": {

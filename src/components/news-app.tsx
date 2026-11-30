@@ -17,7 +17,7 @@ export function NewsScreen() {
       title={t('news.title')}
       subtitle={t('news.subtitle')}
       tone="green"
-      primaryAction={
+      secondaryActions={
         <Button onClick={refreshNews} disabled={!isOnline && !news?.updatedAt}>
           {t('news.reload')}
         </Button>

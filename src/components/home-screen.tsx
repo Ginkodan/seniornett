@@ -28,6 +28,7 @@ export function HomeScreen({ initialWeather, fetchWeatherAction, searchLocations
   const apps = APPS.map((app) => ({
     ...app,
     label: t(`home.apps.${app.id}`),
+    helper: t(`home.helpers.${app.id}`),
   }));
 
   return (
@@ -50,6 +51,7 @@ export function HomeScreen({ initialWeather, fetchWeatherAction, searchLocations
             key={app.id}
             href={app.href}
             title={app.label}
+            helper={app.helper}
             icon={app.icon}
             accent={app.accent}
             urgent={app.urgent}

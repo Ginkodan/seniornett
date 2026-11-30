@@ -155,8 +155,12 @@
 .scope:global(.dev-footer-reload), .scope :global(.dev-footer-reload) {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.2rem;
   border: 0;
+  /* Was an 11px icon with no padding, well under the 44px the guide asks for. */
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   background: transparent;
   color: inherit;

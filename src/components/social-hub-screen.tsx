@@ -749,7 +749,7 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
               contact={conversationForDisplay}
               area={activeArea}
               draft={privateDraft}
-              error={error}
+              error={error || calls.error}
               sending={sendingPrivate}
               timelineEndRef={privateEndRef}
               showProfile={showPrivateProfile}

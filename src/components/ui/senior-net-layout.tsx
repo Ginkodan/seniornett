@@ -95,13 +95,17 @@ export function SeniorNetGlobalShell({ children, buildHash = "dev" }: SeniorNetG
           <span className="dev-footer-hash" title={buildHash}>
             Build {shortHash}
           </span>
+          {/* Developer affordance, rendered only on "/". It had no accessible
+              name at all: title= is not announced and never appears on touch.
+              Whether admin chrome belongs on a senior-facing screen is a
+              separate product question, left alone here. */}
           <button
             type="button"
             className="dev-footer-reload"
             onClick={() => window.location.reload()}
-            title="Hard reload"
+            aria-label="Seite neu laden"
           >
-            <RotateCcw aria-hidden="true" focusable="false" size={11} />
+            <RotateCcw aria-hidden="true" focusable="false" size={14} />
           </button>
         </footer>
       ) : null}
