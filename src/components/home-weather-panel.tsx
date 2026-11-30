@@ -3,7 +3,7 @@
 import React from "react";
 import { MapPin } from "lucide-react";
 import { useAppState } from "./app-provider";
-import { Button, ModalOverlay, TextField } from "./ui";
+import { Button, IconButton, ModalOverlay, TextField } from "./ui";
 import type { DayForecast, WeatherLocation, WeatherResult } from "@/app/actions/weather";
 import { readJsonFromStorage, writeJsonToStorage } from "@/lib/shared/client-storage";
 import {
@@ -38,16 +38,26 @@ type WeatherChartSectionProps = {
   title: string;
   note: string;
   legend: React.ReactNode;
+  /**
+   * The peaks of this chart, in words.
+   *
+   * The numbers behind these charts were reachable only by hovering a line,
+   * which on a tablet means not at all. The day's totals were already written
+   * out above the charts; what the hover alone carried was *when* -- so that
+   * is what this says.
+   */
+  readout?: React.ReactNode;
   children: React.ReactNode;
 };
 
-function WeatherChartSection({ title, note, legend, children }: WeatherChartSectionProps) {
+function WeatherChartSection({ title, note, legend, readout, children }: WeatherChartSectionProps) {
   return (
     <section className="home-weather-chart-section">
       <div className="home-weather-hourly-head">
         <h3 className="home-weather-hourly-title">{title}</h3>
         <p className="home-weather-hourly-note">{note}</p>
       </div>
+      {readout ? <p className="home-weather-chart-readout">{readout}</p> : null}
       <div className="home-weather-chart-legend" aria-label={title}>
         {legend}
       </div>
@@ -385,6 +395,26 @@ export function HomeWeatherPanel({
     direction: slot.windDirection ?? null,
   }));
   const weatherTickCount = Math.min(6, Math.max(2, weatherChartPoints.length));
+
+  /**
+   * The peaks of a chart, written out so they do not depend on hovering it.
+   *
+   * A reading with no value anywhere in the series is left out rather than
+   * reported as a peak of zero, which would read as a fact.
+   */
+  function chartReadout(entries: Array<[label: string, unit: string, pick: (point: WeatherChartPoint) => number | null]>) {
+    const parts: string[] = [];
+    for (const [label, unit, pick] of entries) {
+      let best: { time: string; value: number } | null = null;
+      for (const point of weatherChartPoints) {
+        const value = pick(point);
+        if (value === null || !Number.isFinite(value)) continue;
+        if (!best || value > best.value) best = { time: point.time, value };
+      }
+      if (best) parts.push(`${label}: ${best.value}${unit} (${best.time})`);
+    }
+    return parts.join(" · ");
+  }
   function formatChartTimeTick(value: number) {
     return weatherChartPoints[Math.round(value)]?.time ?? "";
   }
@@ -536,15 +566,12 @@ export function HomeWeatherPanel({
           <div className="home-weather-panel-head">
             <div className="home-weather-location">
               <h2 className="home-weather-city">{weather?.city || t("weather.title")}</h2>
-              <button
-                type="button"
-                className="home-weather-search-trigger home-weather-search-trigger-inline"
+              <IconButton
+                label={t("weather.changeLocation")}
+                icon={<MapPin size={20} aria-hidden="true" focusable="false" />}
+                variant="quiet"
                 onClick={openSearch}
-                aria-label={t("weather.changeLocation")}
-                title={t("weather.changeLocation")}
-              >
-                <MapPin size={14} aria-hidden="true" focusable="false" />
-              </button>
+              />
             </div>
           </div>
 
@@ -704,6 +731,10 @@ export function HomeWeatherPanel({
                   <WeatherChartSection
                     title={t("weather.chartSunshineTitle")}
                     note={t("weather.chartSunshineNote")}
+                    readout={chartReadout([
+                      [t("weather.chartLegendTemperature"), "°", (point) => point.temp],
+                      [t("weather.chartLegendSunshine"), "%", (point) => point.sunshine],
+                    ])}
                     legend={
                       <>
                         <span className="home-weather-chart-legend-item">
@@ -789,6 +820,12 @@ export function HomeWeatherPanel({
                   <WeatherChartSection
                     title={t("weather.chartRainTitle")}
                     note={t("weather.chartRainNote")}
+                    readout={
+                      chartReadout([
+                        [t("weather.chartLegendRain"), " mm", (point) => point.rain || null],
+                        [t("weather.chartLegendSnow"), " mm", (point) => point.snow || null],
+                      ]) || t("weather.dayDetailsDry")
+                    }
                     legend={
                       <>
                         <span className="home-weather-chart-legend-item">
@@ -872,6 +909,10 @@ export function HomeWeatherPanel({
                   <WeatherChartSection
                     title={t("weather.chartWindTitle")}
                     note={t("weather.chartWindNote")}
+                    readout={chartReadout([
+                      [t("weather.chartLegendWindSpeed"), " km/h", (point) => point.wind],
+                      [t("weather.chartLegendWindGust"), " km/h", (point) => point.gust],
+                    ])}
                     legend={
                       <>
                         <span className="home-weather-chart-legend-item">

@@ -20,7 +20,7 @@
 .scope :global(.messaging-conversation-head),
 .scope:global(.messaging-compose),
 .scope :global(.messaging-compose) {
-  padding: 1.5rem;
+  padding: 1rem 1.5rem;
 }
 
 .scope:global(.messaging-conversation-head p), .scope :global(.messaging-conversation-head p) {
@@ -128,8 +128,8 @@
 
 .scope:global(.messaging-timeline), .scope :global(.messaging-timeline) {
   overflow: auto;
+  min-height: 16rem;
   padding: 1.5rem;
-  padding-bottom: 8rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -171,22 +171,23 @@
   background: var(--paper);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1rem;
+  gap: 0.75rem;
   align-items: end;
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
   box-shadow: 0 -12px 24px rgba(17, 17, 17, 0.05);
 }
 
+/* 6rem each was 96px of composer before the text even scaled, and on an 820px
+   screen that comes straight out of the thread above it. 4.5rem still clears
+   --tap comfortably and gives the reading window back about 40px at the
+   largest text size, where it is scarcest. */
 .scope:global(.messaging-input), .scope :global(.messaging-input) {
-  min-height: 6rem;
+  min-height: 4.5rem;
   max-height: 12rem;
 }
 
 .scope:global(.messaging-send), .scope :global(.messaging-send) {
-  min-width: 12rem;
-  min-height: 6rem;
+  min-width: 10rem;
+  min-height: 4.5rem;
 }
 
 .scope:global(.messaging-placeholder),
@@ -486,8 +487,15 @@
   box-shadow: inset 0 0 0 3px var(--paper), 0 3px 0 var(--ink);
 }
 
+/* A floor, not a ceiling. The 14rem is a guess at the page header plus the
+   area tabs above this -- and it cannot be anything else, because both of
+   those scale with --type-scale while rem does not. As a fixed `height` the
+   guess was wrong in both directions: 36px too tall at A, and 26px too short
+   at A++, where the thread underneath was clipped mid-word. As a min-height
+   the panel grows to fit its text and the page scrolls, which the kiosk
+   already does everywhere else. */
 .scope:global(.social-hub-shell), .scope :global(.social-hub-shell) {
-  height: calc(100vh - var(--topbar-height) - 14rem);
+  min-height: calc(100vh - var(--topbar-height) - 14rem);
   padding: 1rem clamp(1rem, 3vw, 2rem) 1.5rem;
   grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr);
   gap: 1rem;
@@ -681,6 +689,10 @@
   gap: 1rem;
 }
 
+:global(.social-hub-conversation-titlebar) > :first-child {
+  min-width: 0;
+}
+
 .scope:global(.social-hub-private-profile), .scope :global(.social-hub-private-profile) {
   max-width: 42rem;
 }
@@ -696,14 +708,61 @@
   min-height: 3.25rem;
 }
 
-/* Calling.
-   The call and the ringing screen both take over the panel: somebody is on
-   the line, and leaving the rest of the app reachable is only a way to drop
-   them by accident. */
+/* 12px apart, and one of them rings somebody's phone. The two no longer look
+   alike -- the profile toggle had its own rule and the call button had none, so
+   the maintenance control was the taller of the two.
+
+   Deliberately `nowrap`: with wrapping on, a gap wide enough to separate them
+   stacked them instead, and the head grew tall enough to leave the thread
+   underneath 152px to read in. Colour and height do the separating now, so the
+   gap only has to be unambiguous. */
 :global(.social-hub-conversation-actions) {
   display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  gap: 1rem;
+  flex-wrap: nowrap;
+}
+
+.scope:global(.social-hub-call-start), .scope :global(.social-hub-call-start) {
+  min-height: 4rem;
+  flex-shrink: 0;
+}
+
+/* The way to add somebody, kept at the foot of the list of people rather than
+   only in the empty state: somebody with one contact still needs to add the
+   next one, and this is the column she is already reading. */
+.scope:global(.social-hub-add-person), .scope :global(.social-hub-add-person) {
+  margin-top: 0.75rem;
+  width: 100%;
+  min-height: 4rem;
+  text-decoration: none;
+  text-align: center;
+}
+
+/* Calling.
+   The call and the ringing screen both take over the screen: somebody is on
+   the line, and leaving the rest of the app reachable is only a way to drop
+   them by accident.
+
+   The component said as much in its own comment and nothing here implemented
+   it -- the call rendered as a 60vh panel inside the page, under the title and
+   with the app still around it.
+
+   Inset below the top bar rather than over it, deliberately. Home stays one
+   action away, which the kiosk requires -- and covering the web Home button
+   would not have protected the call anyway, because the kiosk draws its own
+   Home tile beside the WebView that no stylesheet here can reach. */
+:global(.social-hub-call-overlay) {
+  position: fixed;
+  inset: var(--topbar-height) 0 0 0;
+  z-index: 39;
+  display: flex;
+  /* Opaque: the page underneath must not read as somewhere still to go. */
+  background: var(--paper);
+}
+
+:global(.social-hub-call-overlay) > * {
+  flex: 1;
+  min-height: 0;
 }
 
 :global(.social-hub-call),
@@ -713,6 +772,13 @@
   min-height: 60vh;
   padding: 1.5rem;
   gap: 1.5rem;
+}
+
+/* In the overlay the height comes from the viewport, so the 60vh floor would
+   only push the hang-up button off the bottom on a short screen. */
+:global(.social-hub-call-overlay) :global(.social-hub-call),
+:global(.social-hub-call-overlay) :global(.social-hub-ringing) {
+  min-height: 0;
 }
 
 :global(.social-hub-ringing) {
@@ -735,7 +801,7 @@
   justify-content: center;
 }
 
-:global(.social-hub-ringing-actions) .btn {
+:global(.social-hub-ringing-actions) :global(.btn) {
   min-height: 5rem;
   min-width: 14rem;
 }
@@ -772,10 +838,29 @@
   flex-wrap: wrap;
 }
 
-:global(.social-hub-call-actions) .btn {
+/* `.btn` unwrapped is a module-local class here, so it was compiled to a hash
+   and matched nothing: these buttons had been sitting at the 3.75rem base size
+   since the rule was written. Same for the ringing row above. */
+:global(.social-hub-call-actions) :global(.btn) {
   min-height: 4.5rem;
   flex: 1;
   min-width: 12rem;
+}
+
+/* Mute and hang-up were the same size, the same colour and 24px apart, and
+   only one of them ends the conversation. .social-hub-call-hangup and
+   .social-hub-ringing-accept were in the markup with no rule anywhere, so the
+   intent had been written down and never took effect.
+
+   Colour comes from .sn-button-danger, which the design system already has.
+   Size does the rest: the microphone is a toggle you can undo, so it keeps its
+   own width while hanging up takes the room that is left. */
+:global(.social-hub-call-actions) :global(.social-hub-call-mute) {
+  flex: 0 1 auto;
+}
+
+:global(.social-hub-call-actions) :global(.social-hub-call-hangup) {
+  flex: 2 1 18rem;
 }
 
 /* A picture inside a conversation. Bounded so a large photo cannot push the

@@ -27,7 +27,7 @@
     "prompt": "Was möchten Sie jetzt tun?",
     "apps": {
       "notfall": "Notfall",
-      "social-hub": "Nachrichten",
+      "social-hub": "Treffpunkt",
       "audio": "Radio und Podcasts",
       "news": "Zeitung",
       "lotti-live": "Lotti fragen",
@@ -40,7 +40,7 @@
       "notfall": "Hilfe rufen",
       "social-hub": "Schreiben und telefonieren",
       "audio": "Hören, was Sie mögen",
-      "news": "Nachrichten lesen",
+      "news": "Die Zeitung lesen",
       "lotti-live": "Eine Frage stellen",
       "lexikon": "Wörter erklären lassen",
       "sbb": "Zug und Bus suchen",
@@ -63,6 +63,12 @@
     "title": "Zeitung",
     "subtitle": "Nachrichten ruhig und ohne Werbung lesen.",
     "reload": "Neu laden",
+    "listLead": "Tippen Sie auf eine Überschrift, um den Bericht zu lesen.",
+    "openArticle": "Lesen",
+    "backToList": "Zur Übersicht",
+    "empty": "Zurzeit sind keine Meldungen da.",
+    "articleCount": "{count} Meldungen",
+    "articleCountOne": "1 Meldung",
     "fallback": {
       "one": {
         "title": "SeniorNett zeigt Nachrichten ruhig und ohne Werbung.",
@@ -261,6 +267,7 @@
   "socialHub": {
     "title": "Treffpunkt",
     "subtitle": "Betreuung, Freunde und offene Gruppen.",
+    "addPerson": "Jemanden dazuholen",
     "navigation": {
       "aria": "Bereich wählen",
       "care": "Betreuung",
@@ -278,7 +285,7 @@
       "new": "Neu"
     },
     "care": {
-      "lead": "Deine Betreuung",
+      "lead": "Ihre Betreuung",
       "empty": "Noch keine Betreuung eingetragen."
     },
     "friends": {
@@ -291,41 +298,45 @@
       "placeholder": "Nachricht eingeben",
       "noMessages": "Die Unterhaltung beginnt hier.",
       "unreadable": "Diese Nachricht wurde für ein anderes Gerät verschlüsselt und kann hier nicht gelesen werden.",
-      "notEnrolled": "Dieses Tablet ist noch nicht für verschlüsselte Nachrichten eingerichtet. Erstellen Sie unter «Kontakt hinzufügen» einen Code."
+      "notEnrolled": "Dieses Tablet ist noch nicht mit Ihren Leuten verbunden. Tippen Sie links auf «Jemanden dazuholen»."
     },
     "tables": {
       "aria": "Gespräch in der Gruppe",
       "title": "Offene Gruppen",
       "peopleCount": "{count} Personen",
+      "peopleCountOne": "1 Person",
       "selected": "Ausgewählt",
       "searchLabel": "Gruppe suchen",
       "searchPlaceholder": "Gruppe suchen",
       "noResults": "Keine Gruppe gefunden.",
       "joinTitle": "Gruppe beitreten?",
-      "joinText": "Wenn du beitrittst, ist dein Profil für Menschen in dieser Gruppe sichtbar.",
+      "joinText": "Wenn Sie beitreten, ist Ihr Profil für Menschen in dieser Gruppe sichtbar.",
       "join": "Gruppe beitreten",
       "joining": "Beitreten ...",
-      "emptyTitle": "Wähle eine Gruppe",
-      "emptyLead": "Links findest du die offenen Gruppen.",
+      "emptyTitle": "Wählen Sie eine Gruppe",
+      "emptyLead": "Links finden Sie die offenen Gruppen.",
       "noMessages": "Hier startet das Gespräch.",
       "label": "Nachricht an die Gruppe schreiben",
-      "placeholder": "Schreib etwas an die Gruppe ..."
+      "placeholder": "Schreiben Sie etwas an die Gruppe ..."
     },
     "groups": {
       "title": "Meine Gruppen",
       "empty": "Noch keine Gruppen.",
-      "emptyHint": "Unter «Offene Gruppen» kannst du einer öffentlichen Gruppe beitreten."
+      "emptyHint": "Unter «Offene Gruppen» können Sie einer öffentlichen Gruppe beitreten.",
+      "notJoinedTitle": "Sie sind noch nicht in dieser Gruppe",
+      "notJoinedHint": "Unter «Offene Gruppen» können Sie ihr beitreten."
     },
     "people": {
-      "title": "Personen in der Gruppe",
+      "title": "Wer sonst noch da ist",
       "button": "{count} Personen",
+      "buttonOne": "1 Person",
       "empty": "Zurzeit ist niemand sichtbar."
     },
     "profile": {
       "title": "Profil",
       "button": "Profil",
       "show": "Profil anzeigen",
-      "empty": "Wähle eine Person.",
+      "empty": "Wählen Sie eine Person.",
       "genericLabel": "Aus dem Quartier",
       "location": "Ort",
       "age": "Alter",
@@ -343,11 +354,14 @@
     "call": {
       "aria": "Videoanruf",
       "start": "Videoanruf starten",
+      "starting": "Wird gestartet.",
       "incoming": "Anruf",
       "accept": "Annehmen",
       "decline": "Ablehnen",
       "hangUp": "Auflegen",
       "connecting": "Verbindung wird aufgebaut.",
+      "calling": "Ich rufe {name} an. Bitte warten Sie einen Moment.",
+      "cameraBlocked": "Die Kamera lässt sich nicht öffnen. Legen Sie auf und versuchen Sie es noch einmal.",
       "live": "Sie sind verbunden.",
       "ended": "Das Gespräch ist beendet.",
       "failed": "Der Anruf konnte nicht aufgebaut werden.",
@@ -371,18 +385,18 @@
     "send": "Frage senden",
     "validation": "Schreiben Sie bitte zuerst eine Frage an Lotti.",
     "fallback": {
-      "general": "Gerne. Ich bin da und helfe Schritt für Schritt. Stell mir einfach deine Frage, und ich antworte ruhig und verständlich.",
-      "call": "Gerne. Auf der Startseite kann ich dir als Nächstes auch eine einfache Kontaktliste zeigen. Für jetzt: Wenn du mir sagst, wen du anrufen möchtest, formuliere ich es Schritt für Schritt.",
-      "news": "Ich helfe gern. Öffne Nachrichten, dann siehst du die Meldungen ruhig und gut lesbar. Wenn du möchtest, erkläre ich dir auch eine einzelne Überschrift in einfachen Worten.",
-      "person": "Ich bin eine KI und habe keinen echten Wohnort. Der warme Schweizer Hof-Ton ist mein Stil, damit sich das Gespräch freundlich und vertraut anfühlt. Ich helfe dir aber sehr gern konkret weiter.",
-      "breakfast": "Das klingt fein. Ich habe zwar keinen echten Hof oder eine echte Küche, aber ich helfe dir sehr gern mit einfachen Frühstücksideen. Möchtest du etwas Herzhaftes oder eher etwas Leichtes?"
+      "general": "Gerne. Ich bin da und helfe Schritt für Schritt. Stellen Sie mir einfach Ihre Frage, und ich antworte ruhig und verständlich.",
+      "call": "Gerne. Auf der Startseite kann ich Ihnen als Nächstes auch eine einfache Kontaktliste zeigen. Für jetzt: Wenn Sie mir sagen, wen Sie anrufen möchten, formuliere ich es Schritt für Schritt.",
+      "news": "Ich helfe gern. Öffnen Sie die Zeitung, dann sehen Sie die Meldungen ruhig und gut lesbar. Wenn Sie möchten, erkläre ich Ihnen auch eine einzelne Überschrift in einfachen Worten.",
+      "person": "Ich bin eine KI und habe keinen echten Wohnort. Der warme Schweizer Hof-Ton ist mein Stil, damit sich das Gespräch freundlich und vertraut anfühlt. Ich helfe Ihnen aber sehr gern konkret weiter.",
+      "breakfast": "Das klingt fein. Ich habe zwar keinen echten Hof oder eine echte Küche, aber ich helfe Ihnen sehr gern mit einfachen Frühstücksideen. Möchten Sie etwas Herzhaftes oder eher etwas Leichtes?"
     }
   },
   "media": {
     "title": "Fotos & Papiere",
     "subtitle": "Bilder anschauen und wichtige Papiere finden",
     "filters": {
-      "collections": "Was möchtest du sehen?",
+      "collections": "Was möchten Sie sehen?",
       "all": "Alles",
       "allSummary": "Sachen",
       "showing": "Das ist da"
@@ -421,7 +435,7 @@
     },
     "list": {
       "eyebrow": "Neues und Wichtiges",
-      "title": "Deine Sachen",
+      "title": "Ihre Sachen",
       "empty": "Hier sind im Moment noch keine Sachen eingetragen.",
       "loadingHelp": "Wir schauen kurz nach, was für Sie bereitliegt."
     },
@@ -448,7 +462,7 @@
       "labels": "Worum geht es?",
       "noteFromNina": "Notiz von Nina",
       "noteEmpty": "Hier hat Nina noch keine Notiz hinterlegt.",
-      "empty": "Wähle links ein Foto oder Papier aus.",
+      "empty": "Wählen Sie links ein Foto oder Papier aus.",
       "previewFallback": "Vorschau wird angezeigt, sobald das Papier geladen ist."
     },
     "reader": {
@@ -665,5 +679,29 @@
     "results": "{count} Treffer",
     "back": "Zurück zu den Treffern",
     "sectionTitle": "Kurze Erklärung"
+  },
+  "pairing": {
+    "title": "Jemanden dazuholen",
+    "subtitle": "Zeigen Sie einen Code, den die andere Person mit ihrem Handy abfotografiert.",
+    "chooseLead": "Wen möchten Sie dazuholen?",
+    "contactTitle": "Jemand, der SeniorNett schon hat",
+    "contactNote": "Für Angehörige oder Betreuende, die die App bereits auf dem Handy benutzen.",
+    "enrolmentTitle": "Ein neues Handy einrichten",
+    "enrolmentNote": "Für jemanden, der die App noch nicht hat. Das Handy wird dabei neu eingerichtet.",
+    "confirmLead": "Sie zeigen gleich einen Code.",
+    "confirmNote": "Der Code gilt zehn Minuten und kann nur einmal verwendet werden. Zeigen Sie ihn erst, wenn die andere Person bei Ihnen ist.",
+    "confirmAction": "Code jetzt zeigen",
+    "showContact": "Die andere Person öffnet SeniorNett auf ihrem Handy und fotografiert diesen Code ab.",
+    "showEnrolment": "Die andere Person öffnet die App auf dem neuen Handy und fotografiert diesen Code ab.",
+    "codeAria": "Code zum Scannen",
+    "codeNote": "Der Code gilt zehn Minuten und kann nur einmal verwendet werden.",
+    "waiting": "Ich warte, bis der Code verwendet wurde.",
+    "pending": "Einen Moment bitte.",
+    "back": "Zurück",
+    "doneTitle": "Fertig. Der Code wurde verwendet.",
+    "doneNote": "Sie finden die Person jetzt im Treffpunkt.",
+    "doneToHub": "Zum Treffpunkt",
+    "doneAgain": "Noch jemanden dazuholen",
+    "createFailed": "Der Code konnte nicht erstellt werden."
   }
 }

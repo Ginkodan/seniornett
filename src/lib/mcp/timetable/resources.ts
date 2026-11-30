@@ -537,7 +537,7 @@ export function buildTimetableClarification(language: McpLanguage, missing: stri
       }
     : {
         missing: "Ich brauche noch",
-        askRoute: "Von wo nach wo möchtest du fahren?",
+        askRoute: "Von wo nach wo möchten Sie fahren?",
       };
 
   if (missing.length === 0) {

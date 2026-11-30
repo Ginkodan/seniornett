@@ -27,7 +27,7 @@
     "prompt": "Que souhaitez-vous faire maintenant ?",
     "apps": {
       "notfall": "Urgence",
-      "social-hub": "Messages",
+      "social-hub": "Point rencontre",
       "audio": "Radio et podcasts",
       "news": "Journal",
       "lotti-live": "Demander à Lotti",
@@ -63,6 +63,12 @@
     "title": "Journal",
     "subtitle": "Lire les nouvelles calmement et sans publicité.",
     "reload": "Recharger",
+    "listLead": "Touchez un titre pour lire l'article.",
+    "openArticle": "Lire",
+    "backToList": "Vers la liste",
+    "empty": "Aucune information pour le moment.",
+    "articleCount": "{count} informations",
+    "articleCountOne": "1 information",
     "fallback": {
       "one": {
         "title": "SeniorNett affiche les nouvelles calmement et sans publicité.",
@@ -261,6 +267,7 @@
   "socialHub": {
     "title": "Point rencontre",
     "subtitle": "Assistance, amis et groupes ouverts.",
+    "addPerson": "Ajouter quelqu'un",
     "navigation": {
       "aria": "Choisir une zone",
       "care": "Assistance",
@@ -291,12 +298,13 @@
       "placeholder": "Saisir un message",
       "noMessages": "La conversation commence ici.",
       "unreadable": "Ce message a été chiffré pour un autre appareil et ne peut pas être lu ici.",
-      "notEnrolled": "Cette tablette n'est pas encore configurée pour les messages chiffrés. Créez un code sous « Ajouter un contact »."
+      "notEnrolled": "Cette tablette n'est pas encore reliée à vos proches. Touchez « Ajouter quelqu'un » à gauche."
     },
     "tables": {
       "aria": "Conversation de groupe",
       "title": "Groupes ouverts",
       "peopleCount": "{count} personnes",
+      "peopleCountOne": "1 personne",
       "selected": "Sélectionnée",
       "searchLabel": "Chercher un groupe",
       "searchPlaceholder": "Chercher un groupe",
@@ -305,27 +313,30 @@
       "joinText": "En rejoignant ce groupe, votre profil sera visible pour les personnes dans ce groupe.",
       "join": "Rejoindre le groupe",
       "joining": "Entrée ...",
-      "emptyTitle": "Choisis un groupe",
+      "emptyTitle": "Choisissez un groupe",
       "emptyLead": "Les groupes ouverts sont à gauche.",
       "noMessages": "La conversation commence ici.",
       "label": "Écrire au groupe",
-      "placeholder": "Écris quelque chose au groupe ..."
+      "placeholder": "Écrivez quelque chose au groupe ..."
     },
     "groups": {
       "title": "Mes groupes",
       "empty": "Aucun groupe pour le moment.",
-      "emptyHint": "Dans « Groupes ouverts », vous pouvez rejoindre un groupe public."
+      "emptyHint": "Dans « Groupes ouverts », vous pouvez rejoindre un groupe public.",
+      "notJoinedTitle": "Vous n'êtes pas encore dans ce groupe",
+      "notJoinedHint": "Dans « Groupes ouverts », vous pouvez le rejoindre."
     },
     "people": {
-      "title": "Personnes dans le groupe",
+      "title": "Qui d'autre est là",
       "button": "{count} personnes",
+      "buttonOne": "1 personne",
       "empty": "Personne n'est visible pour le moment."
     },
     "profile": {
       "title": "Profil",
       "button": "Profil",
       "show": "Voir le profil",
-      "empty": "Choisis une personne.",
+      "empty": "Choisissez une personne.",
       "genericLabel": "Du quartier",
       "location": "Lieu",
       "age": "Âge",
@@ -343,11 +354,14 @@
     "call": {
       "aria": "Appel vidéo",
       "start": "Démarrer l'appel vidéo",
+      "starting": "Démarrage en cours.",
       "incoming": "Appel",
       "accept": "Répondre",
       "decline": "Refuser",
       "hangUp": "Raccrocher",
       "connecting": "Connexion en cours.",
+      "calling": "J'appelle {name}. Patientez un instant.",
+      "cameraBlocked": "La caméra ne s'ouvre pas. Raccrochez et réessayez.",
       "live": "Vous êtes connecté.",
       "ended": "L'appel est terminé.",
       "failed": "L'appel n'a pas pu être établi.",
@@ -665,5 +679,29 @@
     "results": "{count} résultats",
     "back": "Retour aux résultats",
     "sectionTitle": "Brève explication"
+  },
+  "pairing": {
+    "title": "Ajouter quelqu'un",
+    "subtitle": "Montrez un code que l'autre personne photographie avec son téléphone.",
+    "chooseLead": "Qui souhaitez-vous ajouter ?",
+    "contactTitle": "Quelqu'un qui a déjà SeniorNett",
+    "contactNote": "Pour les proches ou les soignants qui utilisent déjà l'application.",
+    "enrolmentTitle": "Configurer un nouveau téléphone",
+    "enrolmentNote": "Pour quelqu'un qui n'a pas encore l'application. Le téléphone sera configuré.",
+    "confirmLead": "Vous allez montrer un code.",
+    "confirmNote": "Le code est valable dix minutes et ne peut servir qu'une fois. Montrez-le seulement quand l'autre personne est auprès de vous.",
+    "confirmAction": "Montrer le code",
+    "showContact": "L'autre personne ouvre SeniorNett sur son téléphone et photographie ce code.",
+    "showEnrolment": "L'autre personne ouvre l'application sur le nouveau téléphone et photographie ce code.",
+    "codeAria": "Code à scanner",
+    "codeNote": "Le code est valable dix minutes et ne peut servir qu'une fois.",
+    "waiting": "J'attends que le code soit utilisé.",
+    "pending": "Un instant, s'il vous plaît.",
+    "back": "Retour",
+    "doneTitle": "Terminé. Le code a été utilisé.",
+    "doneNote": "Vous trouverez la personne dans le Point de rencontre.",
+    "doneToHub": "Vers le Point de rencontre",
+    "doneAgain": "Ajouter quelqu'un d'autre",
+    "createFailed": "Le code n'a pas pu être créé."
   }
 }

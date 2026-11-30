@@ -40,7 +40,10 @@
 .scope :global(.home-weather-location) {
   display: inline-flex;
   align-items: center;
-  gap: 0.14rem;
+  /* The city name and the control that changes it are two things; 2px of gap
+     read as one. */
+  gap: 0.75rem;
+  flex-wrap: wrap;
   min-width: 0;
   justify-self: start;
   margin-left: 0;
@@ -50,39 +53,6 @@
 .scope :global(.home-weather-location-icon) {
   color: var(--ink-3);
   flex-shrink: 0;
-}
-
-.scope:global(.home-weather-search-trigger),
-.scope :global(.home-weather-search-trigger) {
-  min-width: 44px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--paper) 70%, white);
-  color: var(--ink-3);
-  cursor: pointer;
-  flex-shrink: 0;
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--ink) 6%, transparent);
-}
-
-.scope:global(.home-weather-search-trigger:hover),
-.scope :global(.home-weather-search-trigger:hover) {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.scope:global(.home-weather-search-trigger-inline),
-.scope :global(.home-weather-search-trigger-inline) {
-  min-width: 2rem;
-  min-height: 2rem;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  margin-left: 0;
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 .scope:global(.home-weather-status),
@@ -101,6 +71,11 @@
   min-width: 0;
 }
 
+/* Each day is its own button and they sit flush: the row has no spare width,
+   so a gap wide enough to separate them would push the cards themselves under
+   44px. A shared edge does the same job for free -- otherwise this is a strip
+   of invisible adjacent targets and tapping Thursday instead of Wednesday is
+   a matter of luck. */
 .scope:global(.home-weather-day-card),
 .scope :global(.home-weather-day-card) {
   display: flex;
@@ -116,6 +91,21 @@
   background: transparent;
   box-shadow: none;
   text-align: center;
+}
+
+.scope:global(.home-weather-day-card) + .scope:global(.home-weather-day-card),
+.scope :global(.home-weather-day-card) + :global(.home-weather-day-card) {
+  border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+/* Confirms which card the pointer is on, where there is a pointer. Left out
+   on touch on purpose: :hover sticks there, and a tinted day would claim to
+   be the selected one. */
+@media (hover: hover) {
+  .scope:global(.home-weather-day-card:hover),
+  .scope :global(.home-weather-day-card:hover) {
+    background: color-mix(in srgb, var(--paper) 55%, white);
+  }
 }
 
 .scope:global(.home-weather-day-button),
@@ -313,6 +303,15 @@
   border: 1px solid color-mix(in srgb, var(--card-edge) 78%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 94%, white) 0%, color-mix(in srgb, var(--paper-2) 72%, white) 100%);
   padding: 0.85rem 0.9rem 0.65rem;
+}
+
+.scope:global(.home-weather-chart-readout),
+.scope :global(.home-weather-chart-readout) {
+  margin: 0 0 0.5rem;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink-2);
 }
 
 .scope:global(.home-weather-chart-legend),

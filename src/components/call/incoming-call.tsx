@@ -28,10 +28,10 @@ export function IncomingCall({
       <h2 id="social-hub-ringing-name">{callerName}</h2>
 
       <div className="social-hub-ringing-actions">
-        <button type="button" className="btn social-hub-ringing-accept" onClick={onAccept} disabled={busy}>
+        <button type="button" className="btn sn-button-primary social-hub-ringing-accept" onClick={onAccept} disabled={busy}>
           {t("socialHub.call.accept")}
         </button>
-        <button type="button" className="btn" onClick={onDecline} disabled={busy}>
+        <button type="button" className="btn sn-button-danger" onClick={onDecline} disabled={busy}>
           {t("socialHub.call.decline")}
         </button>
       </div>

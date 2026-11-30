@@ -3,6 +3,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { HeartHandshake, LoaderCircle, UsersRound, UserRoundCheck, Wine } from "lucide-react";
 import {
   connectSocialHubTablePersonAction,
@@ -477,12 +478,14 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
   if (calls.grant) {
     return (
       <SeniorNetPage title={t("socialHub.title")}>
-        <CallPanel
-          grant={calls.grant}
-          contactName={selectedConversation?.name || t("socialHub.call.aria")}
-          onLeave={() => void calls.leave()}
-          t={t}
-        />
+        <div className={`${styles.scope} social-hub-call-overlay`}>
+          <CallPanel
+            grant={calls.grant}
+            contactName={selectedConversation?.name || t("socialHub.call.aria")}
+            onLeave={() => void calls.leave()}
+            t={t}
+          />
+        </div>
       </SeniorNetPage>
     );
   }
@@ -495,13 +498,15 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
     );
     return (
       <SeniorNetPage title={t("socialHub.title")}>
-        <IncomingCall
-          callerName={caller?.name || t("socialHub.call.incoming")}
-          onAccept={() => void calls.accept()}
-          onDecline={() => void calls.decline()}
-          busy={calls.busy}
-          t={t}
-        />
+        <div className={`${styles.scope} social-hub-call-overlay`}>
+          <IncomingCall
+            callerName={caller?.name || t("socialHub.call.incoming")}
+            onAccept={() => void calls.accept()}
+            onDecline={() => void calls.decline()}
+            busy={calls.busy}
+            t={t}
+          />
+        </div>
       </SeniorNetPage>
     );
   }
@@ -641,6 +646,10 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
                     />
                   );
                 })}
+
+                <Link className="btn social-hub-add-person" href="/kontakt-hinzufuegen">
+                  {t("socialHub.addPerson")}
+                </Link>
               </div>
             )}
           </aside>
@@ -665,7 +674,7 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
                   setShowTableProfile(true);
                 }}
                 onPeopleOpen={() => setShowGroupPeople(true)}
-                peopleCount={people.length}
+                peopleCount={selectedGroupTopic?.peopleCount ?? 0}
                 showPeopleButton={Boolean(selectedGroupTopic)}
                 t={t}
                 localeTag={localeTag}
@@ -757,6 +766,7 @@ export function SocialHubScreen({ initialContactId = "", initialArea = "" }) {
               onDraftChange={setPrivateDraft}
               onSend={sendPrivateMessage}
               onStartCall={() => void calls.start(selectedConversation.id)}
+              callBusy={calls.busy}
               attachments={encryptedChat.attachments}
               onOpenAttachment={encryptedChat.openAttachment}
               t={t}

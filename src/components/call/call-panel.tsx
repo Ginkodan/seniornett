@@ -13,7 +13,15 @@ import type { CallGrant } from "@/lib/chat/calls";
  * lost. Two controls, both large and both labelled in words rather than icons:
  * the microphone, and hanging up.
  */
-type Phase = "connecting" | "live" | "ended" | "failed";
+/**
+ * `live` means the other person is here, not that we managed to join.
+ *
+ * It used to be set the moment our own connect() resolved -- about a second
+ * after the tap -- so the screen said "Sie sind verbunden" over a black
+ * rectangle with nobody in the room, and kept saying it. Somebody then talks
+ * into the silence and concludes the tablet or the other person let them down.
+ */
+type Phase = "connecting" | "calling" | "live" | "ended" | "failed";
 
 export function CallPanel({
   grant,
@@ -24,7 +32,7 @@ export function CallPanel({
   grant: CallGrant;
   contactName: string;
   onLeave: () => void;
-  t: (key: string) => string;
+  t: (key: string, values?: Record<string, string | number>) => string;
 }): React.JSX.Element {
   const [phase, setPhase] = React.useState<Phase>("connecting");
   const [message, setMessage] = React.useState<string | null>(null);
@@ -47,6 +55,15 @@ export function CallPanel({
         track.attach();
       }
     });
+    const syncParticipants = () => {
+      if (cancelled) {
+        return;
+      }
+      setPhase(room.remoteParticipants.size > 0 ? "live" : "calling");
+    };
+
+    room.on(RoomEvent.ParticipantConnected, syncParticipants);
+    room.on(RoomEvent.ParticipantDisconnected, syncParticipants);
     room.on(RoomEvent.Disconnected, () => {
       if (!cancelled) {
         setPhase("ended");
@@ -62,15 +79,17 @@ export function CallPanel({
         if (camera?.track && localRef.current) {
           camera.track.attach(localRef.current);
         }
-        if (!cancelled) {
-          setPhase("live");
-        }
+        // Joined. Whether anyone else is here is a separate question, and the
+        // participant events above are what answer it.
+        syncParticipants();
       } catch (error) {
-        // Almost always a refused camera or a dropped network, both of which
-        // the person can act on -- so say which, rather than showing a spinner
-        // that never resolves.
         if (!cancelled) {
-          setMessage(error instanceof Error ? error.message : t("socialHub.call.failed"));
+          // The library's own message is English and technical ("Not
+          // supported" for a missing camera), and this is the most loaded
+          // screen in the product. Say it in the app's voice, and say what is
+          // still possible.
+          const blocked = error instanceof Error && /permission|denied|notallowed|not supported|notfound/i.test(error.message);
+          setMessage(t(blocked ? "socialHub.call.cameraBlocked" : "socialHub.call.failed"));
           setPhase("failed");
         }
       }
@@ -102,11 +121,13 @@ export function CallPanel({
         <p role="status">
           {phase === "connecting"
             ? t("socialHub.call.connecting")
-            : phase === "live"
-              ? t("socialHub.call.live")
-              : phase === "ended"
-                ? t("socialHub.call.ended")
-                : message}
+            : phase === "calling"
+              ? t("socialHub.call.calling", { name: contactName })
+              : phase === "live"
+                ? t("socialHub.call.live")
+                : phase === "ended"
+                  ? t("socialHub.call.ended")
+                  : message}
         </p>
       </div>
 
@@ -116,10 +137,15 @@ export function CallPanel({
       </div>
 
       <div className="social-hub-call-actions">
-        <button type="button" className="btn" onClick={() => void toggleMic()} disabled={phase !== "live"}>
+        <button
+          type="button"
+          className="btn social-hub-call-mute"
+          onClick={() => void toggleMic()}
+          disabled={phase !== "live" && phase !== "calling"}
+        >
           {micOn ? t("socialHub.call.muteOn") : t("socialHub.call.muteOff")}
         </button>
-        <button type="button" className="btn social-hub-call-hangup" onClick={onLeave}>
+        <button type="button" className="btn sn-button-danger social-hub-call-hangup" onClick={onLeave}>
           {t("socialHub.call.hangUp")}
         </button>
       </div>

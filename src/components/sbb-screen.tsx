@@ -6,7 +6,7 @@ import React from "react";
 import { MapPin, AlertCircle, Loader2, X, Navigation, Footprints } from "lucide-react";
 import { searchStationsAction, searchConnectionsAction } from "@/app/actions/sbb";
 import { useAppState } from "./app-provider";
-import { Button, SeniorNetPage } from "./ui";
+import { Button, IconButton, SeniorNetPage } from "./ui";
 import {
   EMPTY_ARRAY,
   buildTransferMarkers,
@@ -111,9 +111,12 @@ function ConnectionDetail({ connection, onClose }) {
           <h3>{connection.from} → {connection.to}</h3>
           <p className="sbb-detail-date">{connection.duration}</p>
         </div>
-        <button type="button" className="sbb-detail-close" onClick={onClose} aria-label="Schliessen">
-          <X size={24} />
-        </button>
+        <IconButton
+          label={t("common.close")}
+          icon={<X size={24} />}
+          variant="quiet"
+          onClick={onClose}
+        />
       </div>
 
       <div className="sbb-detail-timeline">
@@ -316,7 +319,14 @@ function ConnectionCard({ connection, onSelect }) {
       type="button"
       className="sbb-connection-card"
       onClick={() => onSelect(connection)}
-      aria-label={`${connection.from} nach ${connection.to}, Abfahrt ${connection.departure}, Ankunft ${connection.arrival}`}
+      aria-label={[
+        `${connection.from} nach ${connection.to}, Abfahrt ${connection.departure}, Ankunft ${connection.arrival}`,
+        // The card's own label replaces everything inside it, so without this
+        // the delay was announced to nobody at all.
+        realtimeState?.label,
+      ]
+        .filter(Boolean)
+        .join(", ")}
     >
       <div className="sbb-card-left">
         <div className="sbb-time-from">{connection.departure}</div>
@@ -327,12 +337,9 @@ function ConnectionCard({ connection, onSelect }) {
         <div className="sbb-card-duration-row">
           <div className="sbb-duration">{connection.duration}</div>
           {realtimeState && (
-            <span
-              className={`sbb-card-status-icon sbb-card-status-icon-${realtimeState.tone}`}
-              aria-label={realtimeState.label}
-              title={realtimeState.label}
-            >
-              <AlertCircle size={18} />
+            <span className={`sbb-card-status sbb-card-status-${realtimeState.tone}`}>
+              <AlertCircle size={18} aria-hidden="true" focusable="false" />
+              {realtimeState.label}
             </span>
           )}
         </div>

@@ -5,7 +5,7 @@
 import React from 'react';
 import { Bike, Car, MapPin, Minus, Mountain, Plus, Route, Search, X } from 'lucide-react';
 import { useAppState } from './app-provider';
-import { SeniorNetPage } from './ui';
+import { IconButton, SeniorNetPage } from './ui';
 import styles from "./map-screen.module.css";
 
 const SWITZERLAND_CENTER = [46.8182, 8.2275];
@@ -555,46 +555,35 @@ export function MapScreen() {
       title={t('map.title')}
       subtitle={t('map.subtitle')}
       tone="amber"
-      secondaryActions={
-        <div className="map-title-actions" aria-label={t('map.layers')}>
-          <button
-            type="button"
-            className={`map-mode-btn ${activeMode === 'hiking' ? 'active' : ''}`}
-            onClick={() => setActiveMode('hiking')}
-            aria-label={t('map.hiking')}
-            aria-pressed={activeMode === 'hiking'}
-            title={t('map.hiking')}
-          >
-            <Mountain size={24} strokeWidth={2.4} />
-          </button>
-          <button
-            type="button"
-            className={`map-mode-btn ${activeMode === 'cycling' ? 'active' : ''}`}
-            onClick={() => setActiveMode('cycling')}
-            aria-label={t('map.cycling')}
-            aria-pressed={activeMode === 'cycling'}
-            title={t('map.cycling')}
-          >
-            <Bike size={24} strokeWidth={2.4} />
-          </button>
-          <button
-            type="button"
-            className={`map-mode-btn ${activeMode === 'car' ? 'active' : ''}`}
-            onClick={() => setActiveMode('car')}
-            aria-label={t('map.car')}
-            aria-pressed={activeMode === 'car'}
-            title={t('map.car')}
-          >
-            <Car size={24} strokeWidth={2.4} />
-          </button>
-        </div>
-      }
     >
       <div className={`${styles.scope} map-app`}>
         <div className="map-app-body">
           <div className="map-screen">
             <div className="map-panel">
               <div className="map-frame">
+                <div className="map-layer-switch" role="group" aria-label={t('map.layers')}>
+                  <IconButton
+                    label={t('map.hiking')}
+                    icon={<Mountain size={24} strokeWidth={2.4} />}
+                    active={activeMode === 'hiking'}
+                    aria-pressed={activeMode === 'hiking'}
+                    onClick={() => setActiveMode('hiking')}
+                  />
+                  <IconButton
+                    label={t('map.cycling')}
+                    icon={<Bike size={24} strokeWidth={2.4} />}
+                    active={activeMode === 'cycling'}
+                    aria-pressed={activeMode === 'cycling'}
+                    onClick={() => setActiveMode('cycling')}
+                  />
+                  <IconButton
+                    label={t('map.car')}
+                    icon={<Car size={24} strokeWidth={2.4} />}
+                    active={activeMode === 'car'}
+                    aria-pressed={activeMode === 'car'}
+                    onClick={() => setActiveMode('car')}
+                  />
+                </div>
                 <div className="map-controls" aria-label={t('map.controls')}>
                   <button
                     className="map-control-btn"

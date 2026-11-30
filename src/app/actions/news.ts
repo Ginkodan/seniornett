@@ -109,6 +109,35 @@ function extractMetaImage(htmlText: string, baseUrl?: string) {
   return metaMatch ? normalizeUrl(metaMatch[1], baseUrl) : null;
 }
 
+/**
+ * Picture-gallery chrome that the extractor pulls in with the prose.
+ *
+ * It reads as part of the article -- "Bildquelle: SRF/BRK News. 3 / 4 Legende:
+ * ... Ende der Bildergalerie Zurück zum Anfang der Bildergalerie" -- and
+ * somebody who reads every word on the page reads that too. Removed as runs
+ * rather than by dropping the paragraph, because the prose and the caption
+ * often arrive in the same block.
+ */
+const GALLERY_CHROME = [
+  /\bEnde der Bildergalerie\b/gi,
+  /\bZur(?:ü|ue)ck zum Anfang der Bildergalerie\b/gi,
+  /\bBildergalerie\b/gi,
+  /\bBildquelle\s*:[^.]*\.?/gi,
+  /\bLegende\s*:/gi,
+  /\bFin de la galerie(?: d['’]images)?\b/gi,
+  /\bRetour au d(?:é|e)but de la galerie(?: d['’]images)?\b/gi,
+  /\bSource de l['’]image\s*:[^.]*\.?/gi,
+  /\bL(?:é|e)gende\s*:/gi,
+  // The "3 / 4" counter a gallery prints between its caption fragments.
+  /(?:^|\s)\d{1,2}\s*\/\s*\d{1,2}(?=\s|$)/g,
+];
+
+function stripFeedChrome(text: string) {
+  return GALLERY_CHROME.reduce((carry, pattern) => carry.replace(pattern, " "), text)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function extractParagraphMatches(htmlText: string) {
   const cleanedHtml = htmlText
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -124,9 +153,11 @@ function extractParagraphMatches(htmlText: string) {
   const seen = new Set<string>();
 
   return paragraphMatches
-    .map((match) => stripHtml(match[1]))
+    .map((match) => stripFeedChrome(stripHtml(match[1])))
     .filter((text) => {
       const normalized = text.toLowerCase();
+      // Re-checked after the chrome is removed: a block that was only a
+      // caption falls under the length floor here rather than being shipped.
       if (!text || text.length < 70) return false;
       if (normalized.includes("cookie")) return false;
       if (normalized.includes("newsletter")) return false;

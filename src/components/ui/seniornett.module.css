@@ -541,10 +541,16 @@
   min-width: 0;
 }
 
+/* The size came from a viewport clamp -- `clamp(1.25rem, 1vw + 0.95rem,
+   1.55rem)` -- which on a 1180px tablet is pinned at its 1.55rem maximum and
+   therefore identical at A, A+ and A++. The first screen a low-sighted person
+   tries the text-size control on was the one screen where the tile names did
+   not move, and at A++ the helper line underneath (--fs-sm) grew past the name
+   above it. A scaled token keeps the order right at every size. */
 .scope:global(.sn-app-tile-title), .scope :global(.sn-app-tile-title) {
   margin: 0;
-  font-size: clamp(1.25rem, 1vw + 0.95rem, 1.55rem);
-  line-height: 1.06;
+  font-size: var(--fs-md);
+  line-height: 1.15;
   font-weight: 900;
   letter-spacing: -0.02em;
 }
@@ -582,6 +588,18 @@
 .scope:global(.sn-app-tile:hover), .scope :global(.sn-app-tile:hover) {
   transform: translateY(-2px);
   box-shadow: 0 14px 28px rgba(32, 29, 25, 0.08);
+}
+
+/* On a touchscreen :hover sticks after the tap, and a tile left lifted and
+   shadowed reads as "this one is open" long after the person has come back
+   Home. Only the lift is undone -- of the 67 hover rules in the app this is
+   the one that states something untrue, and blanket-disabling the rest would
+   cost the pointer-based backoffice its feedback for nothing. */
+@media (hover: none) {
+  .scope:global(.sn-app-tile:hover), .scope :global(.sn-app-tile:hover) {
+    transform: none;
+    box-shadow: none;
+  }
 }
 
 .scope:global(.sn-app-tile[data-accent="teal"]), .scope :global(.sn-app-tile[data-accent="teal"]) {

@@ -30,11 +30,24 @@
   min-height: 0;
 }
 
-.scope:global(.map-title-actions), .scope :global(.map-title-actions) {
+/* Which layer is drawn is a property of the map, so the switch sits on the
+   map. It was in the page header, where two things went wrong: the header is
+   outside this file's .scope, so every rule below missed it and the three
+   buttons rendered as bare 24px icons; and once they carried their labels they
+   pushed the header from 88px to 153px and wrapped onto a third row at A++.
+
+   Bottom left is the corner the zoom controls and the search panel leave
+   free. */
+.scope:global(.map-layer-switch), .scope :global(.map-layer-switch) {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 1.25rem;
+  z-index: 700;
   display: flex;
   gap: 0.75rem;
   align-items: center;
   flex-wrap: wrap;
+  max-width: calc(100% - 2.5rem);
 }
 
 .scope:global(.map-mode-btn), .scope :global(.map-mode-btn) {
@@ -282,8 +295,13 @@
   line-height: 1.2;
 }
 
+/* The field sits in a grid with its label above it, so there is no bar height
+   for it to stretch into the way .map-search-input has -- it got exactly the
+   34px its text needed. 3rem rather than the full --tap: the label already
+   belongs to it, and the row it shares with the point button is tight. */
 .scope:global(.map-route-input), .scope :global(.map-route-input) {
   width: 100%;
+  min-height: 3rem;
 }
 
 .scope:global(.map-route-drawer), .scope :global(.map-route-drawer) {
@@ -414,6 +432,10 @@
 .scope:global(.map-search-input), .scope :global(.map-search-input) {
   flex: 1;
   min-width: 0;
+  /* The bar is 4.25rem tall; without this the input's own hit area was the
+     34px the text needed, so two thirds of what looks like the field did
+     nothing when tapped. */
+  align-self: stretch;
   border: none;
   background: transparent;
   font-size: var(--fs-base);

@@ -46,6 +46,21 @@ export function tabletIdentity(userId: string): DeviceIdentity | null {
 }
 
 /**
+ * Shared by every concurrent caller while a key is being published.
+ *
+ * Without it the read-then-publish-then-write below is a race with an await in
+ * the middle: two calls both find no key, both generate one, both publish, and
+ * the second write wins. The first key stays registered on the server with its
+ * private half discarded -- so it keeps being included as a recipient, and
+ * every message sealed to it is unreadable by anyone, forever.
+ *
+ * A double tap is enough to cause it, and the first tap is the slow one
+ * because it mints a key, so a shaking hand on a brand new tablet is the
+ * likeliest way in.
+ */
+let publishInFlight: Promise<StoredDeviceKey> | null = null;
+
+/**
  * The stored key, generating and publishing one on first use.
  *
  * Publishing happens before the key is stored, so a failed publish leaves no
@@ -57,13 +72,27 @@ export async function ensureTabletDeviceKey(publish: PublishDeviceKey): Promise<
     return existing;
   }
 
-  const created = createDeviceIdentity();
-  const published = await publish({ publicKey: created.publicKey, label: "Tablet" });
-  const record: StoredDeviceKey = {
-    deviceKeyId: published.deviceKeyId,
-    publicKey: created.publicKey,
-    privateKey: created.privateKey,
-  };
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
-  return record;
+  if (publishInFlight) {
+    return publishInFlight;
+  }
+
+  publishInFlight = (async () => {
+    const created = createDeviceIdentity();
+    const published = await publish({ publicKey: created.publicKey, label: "Tablet" });
+    const record: StoredDeviceKey = {
+      deviceKeyId: published.deviceKeyId,
+      publicKey: created.publicKey,
+      privateKey: created.privateKey,
+    };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+    return record;
+  })();
+
+  try {
+    return await publishInFlight;
+  } finally {
+    // Cleared on failure as well as success: holding a rejected promise here
+    // would turn one bad network moment into a tablet that can never pair.
+    publishInFlight = null;
+  }
 }

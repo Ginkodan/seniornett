@@ -27,7 +27,11 @@ export function TopicButton({ topic, active, onSelect, t }) {
     >
       <div className="table-chat-topic-chip-title">{topic.title}</div>
       <div className="table-chat-topic-chip-subtitle">{topic.subtitle}</div>
-      <div className="table-chat-topic-chip-count">{t("socialHub.tables.peopleCount", { count: topic.peopleCount })}</div>
+      <div className="table-chat-topic-chip-count">
+        {topic.peopleCount === 1
+          ? t("socialHub.tables.peopleCountOne")
+          : t("socialHub.tables.peopleCount", { count: topic.peopleCount })}
+      </div>
       {active ? <div className="social-hub-topic-selected">{t("socialHub.tables.selected")}</div> : null}
     </button>
   );
@@ -143,6 +147,7 @@ export function PrivateConversation({
   onDraftChange,
   onSend,
   onStartCall,
+  callBusy,
   attachments,
   onOpenAttachment,
   t,
@@ -172,8 +177,13 @@ export function PrivateConversation({
             <p>{area === "care" ? t("socialHub.care.lead") : contact.label || t("socialHub.friends.lead")}</p>
           </div>
           <div className="social-hub-conversation-actions">
-            <button type="button" className="btn social-hub-call-start" onClick={onStartCall}>
-              {t("socialHub.call.start")}
+            <button
+              type="button"
+              className="btn sn-button-primary social-hub-call-start"
+              onClick={onStartCall}
+              disabled={callBusy}
+            >
+              {callBusy ? t("socialHub.call.starting") : t("socialHub.call.start")}
             </button>
             <button type="button" className="btn social-hub-profile-toggle" onClick={onToggleProfile}>
               {showProfile ? t("common.close") : t("socialHub.profile.show")}
@@ -183,7 +193,11 @@ export function PrivateConversation({
 
         {showProfile ? (
           <div className="social-hub-private-profile">
-            <ProfilePanel person={{ ...contact, isContact: true }} t={t} showAction={false} onClose={onToggleProfile} />
+            {/* No onClose: the panel renders inline in the conversation head, so
+                its own Schliessen button is pushed below the composer and
+                cannot be reached at the largest text size. The titlebar toggle
+                above already reads "Schliessen" while this is open. */}
+            <ProfilePanel person={{ ...contact, isContact: true }} t={t} showAction={false} />
           </div>
         ) : null}
       </div>
@@ -273,18 +287,33 @@ export function TableConversation({
         {showPeopleButton ? (
           <button type="button" className="btn social-hub-people-toggle" onClick={onPeopleOpen}>
             <UsersRound size={22} strokeWidth={2.25} />
-            {t("socialHub.people.button", { count: peopleCount })}
+            {peopleCount === 1
+              ? t("socialHub.people.buttonOne")
+              : t("socialHub.people.button", { count: peopleCount })}
           </button>
         ) : null}
       </div>
 
-      {!joined ? (
+      {!topic ? (
+        // Nothing is selected yet. The heading above already says to pick one,
+        // and the join card here used to answer with "Noch keine Gruppen" --
+        // contradicting the populated list beside it.
         <div className="social-hub-join-panel">
           <div className="messaging-empty-state social-hub-join-card">
             <UsersRound size={34} strokeWidth={2.25} />
             <div>
-              <strong>{canJoin ? t("socialHub.tables.joinTitle") : t("socialHub.groups.empty")}</strong>
-              <p>{closedText || (canJoin ? t("socialHub.tables.joinText") : t("socialHub.groups.emptyHint"))}</p>
+              <strong>{t("socialHub.tables.emptyTitle")}</strong>
+              <p>{t("socialHub.tables.emptyLead")}</p>
+            </div>
+          </div>
+        </div>
+      ) : !joined ? (
+        <div className="social-hub-join-panel">
+          <div className="messaging-empty-state social-hub-join-card">
+            <UsersRound size={34} strokeWidth={2.25} />
+            <div>
+              <strong>{canJoin ? t("socialHub.tables.joinTitle") : t("socialHub.groups.notJoinedTitle")}</strong>
+              <p>{closedText || (canJoin ? t("socialHub.tables.joinText") : t("socialHub.groups.notJoinedHint"))}</p>
             </div>
           </div>
           {canJoin ? (

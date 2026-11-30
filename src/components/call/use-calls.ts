@@ -109,7 +109,26 @@ export function useCalls(stream: TabletEventStream): Calls {
     };
   }, [inCall, stream.connected]);
 
+  /**
+   * One call action at a time.
+   *
+   * `busy` alone could not do this: it only keeps a second tap out once a
+   * render has landed in between, and two taps from one hand arrive closer
+   * together than that. Starting twice sent two ring events and replaced the
+   * grant, which tears the LiveKit room down and rejoins it -- so the double
+   * tap that means "I am not sure it heard me" was the one thing that stopped
+   * the call connecting.
+   *
+   * Guarding here rather than at each button covers start, accept and decline
+   * together, and keeps the next action added here guarded by default.
+   */
+  const running = React.useRef(false);
+
   const run = React.useCallback(async (action: () => Promise<void>) => {
+    if (running.current) {
+      return;
+    }
+    running.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -117,6 +136,7 @@ export function useCalls(stream: TabletEventStream): Calls {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Der Anruf hat nicht geklappt.");
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }, []);

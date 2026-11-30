@@ -148,7 +148,7 @@ export function buildWeatherRequestSummary(location: string, dayIndex: number, l
 }
 
 export function buildWeatherClarification(language: McpLanguage): string {
-  return language === "fr" ? "Pour quel endroit veux-tu la météo ?" : "Für welchen Ort möchtest du das Wetter wissen?";
+  return language === "fr" ? "Pour quel endroit voulez-vous la météo ?" : "Für welchen Ort möchten Sie das Wetter wissen?";
 }
 
 export function extractDayIndexFromSummary(summary: string): number {
