@@ -16,3 +16,6 @@ reports
 # TypeScript incremental build cache -- machine-local, and it changed on
 # every build, adding noise to unrelated commits.
 tsconfig.tsbuildinfo
+
+# Local Claude Code setup (agents, settings). Personal tooling, not shared.
+.claude/
